@@ -70,6 +70,18 @@
       .mode-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
       .mode-btn{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 14px; text-align:left; min-height:104px; }
       .mode-btn .t{ font-size:1.05rem; font-weight:800; display:block; margin-bottom:4px; }
+      .goal-top{ display:flex; justify-content:space-between; align-items:center; }
+      .goal-top .lbl{ font-weight:800; font-size:.85rem; color:var(--ink2); }
+      .streak{ font-weight:800; font-size:.85rem; color:#e8792b; }
+      .goal-num{ display:flex; align-items:baseline; gap:6px; margin:6px 0 10px; font-weight:700; }
+      .goal-num b{ font-size:2rem; }
+      .goal-num select{ margin-left:auto; font-size:.8rem; border:1px solid var(--line); border-radius:8px; background:var(--surface2); color:var(--ink); padding:4px 6px; }
+      .goal-card .bar{ height:10px; border-radius:99px; background:var(--surface2); overflow:hidden; display:flex; }
+      .goal-card .bar i{ display:block; height:100%; transition:width .3s; }
+      .adapt{ font-size:.8rem; color:var(--ink2); margin-top:10px; line-height:1.5; }
+      .blank-sent{ font-size:1.05rem; line-height:1.6; font-weight:600; text-align:left; margin:10px 0 4px; }
+      .blank-sent .gap{ display:inline-block; min-width:70px; border-bottom:2px solid var(--accent); margin:0 3px; }
+      .next-tip{ margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--surface2); font-size:.88rem; line-height:1.5; }
       .mode-btn.wide{ grid-column:1 / -1; min-height:84px; }
       .toggle-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:12px; font-weight:700; font-size:.92rem; }
       .toggle-row input{ width:24px; height:24px; accent-color:var(--accent); flex:none; }
@@ -187,7 +199,15 @@
         <h1>TOEIC英単語</h1>
         <p class="sub" id="today-line"></p>
 
-        <div class="card review-card">
+        <div class="card goal-card">
+          <div class="goal-top"><span class="lbl">今日の目標</span><span id="streak" class="streak"></span></div>
+          <div class="goal-num"><b id="goal-done">0</b> / <span id="goal-n">30</span> 問
+            <select id="goal-sel" aria-label="1日の目標"><option value="20">20問</option><option value="30">30問</option><option value="50">50問</option><option value="80">80問</option></select></div>
+          <div class="bar"><i id="goal-bar" style="width:0%; background:var(--good);"></i></div>
+          <div class="adapt" id="adapt-line"></div>
+        </div>
+
+        <div class="card review-card" style="margin-top:14px;">
           <div class="lbl">今日の復習</div>
           <div style="display:flex; align-items:flex-end; gap:8px; margin:6px 0 12px;">
             <span class="big" id="due-count">0</span><span style="padding-bottom:6px; font-weight:700;">語が復習期限です</span>
@@ -197,7 +217,8 @@
 
         <h2>レベルを選ぶ <span class="tag">カード・クイズ共通</span></h2>
         <div class="seg" id="lv-seg">
-          <button data-lv="all" class="on">すべて</button>
+          <button data-lv="auto" class="on">おまかせ</button>
+          <button data-lv="all">すべて</button>
           <button data-lv="600">600</button>
           <button data-lv="730">730</button>
           <button data-lv="860">860</button>
@@ -213,9 +234,21 @@
             <span class="t">4択クイズ（10問）</span>
             <span class="d">意味を4択で選ぶ。弱点と復習期限の単語を優先して出題</span>
           </button>
-          <button class="mode-btn wide" id="btn-listen">
-            <span class="t">リスニング4択（10問）</span>
-            <span class="d">英単語は見せずに発音だけを聞いて意味を選ぶ。TOEICのリスニング対策に</span>
+          <button class="mode-btn" id="btn-listen">
+            <span class="t">リスニング4択</span>
+            <span class="d">発音だけを聞いて意味を選ぶ。Part1〜4対策</span>
+          </button>
+          <button class="mode-btn" id="btn-blank">
+            <span class="t">例文穴埋め</span>
+            <span class="d">例文の空欄に入る語を選ぶ。Part5形式</span>
+          </button>
+          <button class="mode-btn" id="btn-ja2en">
+            <span class="t">和→英4択</span>
+            <span class="d">日本語の意味から英単語を選ぶ。思い出す力をつける</span>
+          </button>
+          <button class="mode-btn" id="btn-weak">
+            <span class="t">弱点集中</span>
+            <span class="d" id="weak-d">間違えた回数が多い単語だけを出題</span>
           </button>
         </div>
         <label class="toggle-row"><span>カード・問題を表示したら自動で発音する</span><input type="checkbox" id="opt-autospeak" /></label>
@@ -1733,6 +1766,7 @@ function applyResult(i, correct){
   }
   store.p[i] = r;
   saveStore();
+  logActivity();
 }
 
 /* ============ 音声 ============
@@ -1741,7 +1775,15 @@ function applyResult(i, correct){
    iOSはユーザー操作中に再生を始めないと無音になるため、
    同じ<audio>要素を使い回し、クリック処理の中で同期的に play() する。
    <audio> はiPhoneのマナーモード（消音スイッチ）中でも鳴る。 */
+/* 音声ファイルの名前＝テキストのFNV-1aハッシュ（audio/xxxxxxxx.mp3）。
+   全単語・全例文の音声を同じサイトに置いてあるので、iPhoneでも確実・高速に再生できる */
+function ttsHash(t){
+  let h = 0x811c9dc5;
+  for(let k = 0; k < t.length; k++){ h ^= t.charCodeAt(k); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ("0000000" + h.toString(16)).slice(-8);
+}
 const TTS_SOURCES = [
+  t => "audio/" + ttsHash(t) + ".mp3",
   t => "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-US&ttsspeed=0.9&q=" + encodeURIComponent(t),
   t => "https://dict.youdao.com/dictvoice?type=2&audio=" + encodeURIComponent(t)
 ];
@@ -1894,6 +1936,86 @@ function prefetchTts(text){
   }catch(e){}
 }
 
+/* ============ 学習量・連続日数（設定キーに保存。進捗データの形式は変えない） ============ */
+if(!settings.days || typeof settings.days !== "object") settings.days = {};
+if(!settings.goal) settings.goal = 30;
+if(!settings.level) settings.level = "auto";
+function logActivity(){
+  const t = todayStr(0);
+  settings.days[t] = (settings.days[t] || 0) + 1;
+  const keys = Object.keys(settings.days).sort();
+  while(keys.length > 120){ delete settings.days[keys.shift()]; }
+  saveSettings();
+}
+function streakDays(){
+  let n = 0, off = (settings.days[todayStr(0)] ? 0 : -1);
+  while(settings.days[todayStr(off)]){ n++; off--; }
+  return n;
+}
+
+/* ============ おまかせ（成績に合わせて出題レベルを自動調整） ============ */
+function levelStats(lv){
+  const idx = activeIdx(LV_IDX[lv]);
+  let seen = 0, mastered = 0, wrong = 0, good = 0;
+  idx.forEach(i=>{ const r = recOf(i); if(!r) return; seen++; if(r.s >= 4) mastered++; if(r.s >= 2) good++; wrong += r.w; });
+  return { n: idx.length, seen, mastered, good, wrong,
+           rate: idx.length ? mastered/idx.length : 1,
+           acc: seen ? good/seen : 0 };
+}
+/* 現在のレベル＝定着率が60%未満の一番低いレベル。
+   直近の正答率が高ければ上のレベルを多めに混ぜ、低ければ今のレベルに絞る */
+function adaptiveInfo(){
+  const LVS = [600,730,860];
+  const st = {}; LVS.forEach(l=> st[l] = levelStats(l));
+  let cur = LVS.find(l=> st[l].rate < 0.6) || 860;
+  const recent = store.hist.slice(0,5);
+  let rq = 0, rc = 0; recent.forEach(h=>{ rq += h.n; rc += h.c; });
+  const racc = rq ? rc/rq : null;
+  const next = cur === 600 ? 730 : 860;
+  let mix = {}; LVS.forEach(l=> mix[l] = 0);
+  if(cur === 860){ mix[860] = 1; }
+  else if(racc === null){ mix[cur] = .8; mix[next] = .2; }
+  else if(racc >= .85){ mix[cur] = .5; mix[next] = .5; }
+  else if(racc >= .65){ mix[cur] = .75; mix[next] = .25; }
+  else { mix[cur] = 1; }
+  /* 上の段階のレベルを先取りしすぎない：今のレベルの未学習が尽きたら次へ */
+  return { cur, next, mix, st, racc };
+}
+function weightedPick(lists, weights, n){
+  const out = []; const pools = lists.map(a=> shuffle(a.slice()));
+  let guard = 0;
+  while(out.length < n && guard++ < n*20){
+    const avail = pools.map((a,k)=> a.length && weights[k] > 0 ? weights[k] : 0);
+    const tot = avail.reduce((x,y)=>x+y,0);
+    if(!tot) break;
+    let r = Math.random()*tot, k = 0;
+    while(r > avail[k]){ r -= avail[k]; k++; }
+    out.push(pools[k].pop());
+  }
+  /* 重みゼロのレベルしか残っていなければそこから補う */
+  if(out.length < n){ pools.forEach(a=>{ while(out.length < n && a.length) out.push(a.pop()); }); }
+  return out;
+}
+function autoNewWords(n){
+  const A = adaptiveInfo();
+  const LVS = [600,730,860];
+  const lists = LVS.map(l=> activeIdx(LV_IDX[l]).filter(i=>!recOf(i)));
+  /* 未学習が尽きたレベルは、まだ定着していない学習中の単語で埋める */
+  const learning = LVS.map(l=> activeIdx(LV_IDX[l]).filter(i=>{ const r = recOf(i); return r && r.s < 4 && !isDue(i); }));
+  const merged = lists.map((a,k)=> a.length ? a : learning[k]);
+  return weightedPick(merged, LVS.map(l=> A.mix[l]), n);
+}
+function renderAdapt(){
+  const A = adaptiveInfo();
+  const pct = l => Math.round(A.st[l].rate*100);
+  let msg = "今のレベル：<b>TOEIC " + A.cur + "</b>（定着 " + pct(A.cur) + "%）";
+  const parts = [600,730,860].filter(l=> A.mix[l] > 0).map(l=> l + "が" + Math.round(A.mix[l]*100) + "%");
+  msg += "<br>おまかせの新出単語：" + parts.join("・");
+  if(A.racc !== null) msg += "（直近の正答率 " + Math.round(A.racc*100) + "%）";
+  if(A.cur < 860) msg += "<br>" + A.cur + "の定着が60%を超えると次のレベルが中心になります";
+  $("adapt-line").innerHTML = msg;
+}
+
 /* ============ ユーティリティ ============ */
 const $ = id => document.getElementById(id);
 function shuffle(a){ const x = a.slice(); for(let i=x.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
@@ -1918,14 +2040,16 @@ function closeOverlays(){ $("ov-flash").classList.remove("open"); $("ov-quiz").c
 document.querySelectorAll("[data-close]").forEach(b=> b.addEventListener("click", ()=>{ closeOverlays(); renderHome(); }));
 
 /* ============ ホーム ============ */
-let selLevel = "all";
+let selLevel = settings.level || "auto";
 $("lv-seg").querySelectorAll("button").forEach(b=>{
   b.addEventListener("click", ()=>{
     selLevel = b.dataset.lv;
+    settings.level = selLevel; saveSettings();
     $("lv-seg").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
   });
 });
-function scopeIdx(){ return activeIdx(selLevel==="all" ? null : LV_IDX[Number(selLevel)]); }
+function scopeIdx(){ return activeIdx((selLevel==="all" || selLevel==="auto") ? null : LV_IDX[Number(selLevel)]); }
+$("lv-seg").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x.dataset.lv === selLevel));
 function renderHome(){
   const d = new Date();
   const wd = ["日","月","火","水","木","金","土"][d.getDay()];
@@ -1934,6 +2058,15 @@ function renderHome(){
   const act = activeIdx();
   act.forEach(i=>{ if(isDue(i)) due++; const s = statusOf(i); if(s>0) learned++; if(s===2) mastered++; });
   $("st-learned-l").textContent = "学習済み / " + act.length;
+  const done = settings.days[todayStr(0)] || 0, goal = Number(settings.goal) || 30;
+  $("goal-done").textContent = done; $("goal-n").textContent = goal; $("goal-sel").value = String(goal);
+  $("goal-bar").style.width = Math.min(100, Math.round(done/goal*100)) + "%";
+  const sk = streakDays();
+  $("streak").textContent = sk ? "🔥 " + sk + "日連続" + (done ? "" : "（今日まだ）") : "";
+  const nWeak = act.filter(i=>{ const r = recOf(i); return r && r.w > 0; }).length;
+  $("weak-d").textContent = nWeak ? "間違えたことのある " + nWeak + " 語から、回数が多い順に出題" : "まだ間違えた単語はありません";
+  $("btn-weak").disabled = nWeak === 0;
+  renderAdapt();
   const nEasy = WORDS.filter(w=>EASY_WORDS.has(w.en)).length;
   $("skip-easy-l").textContent = "簡単な単語（" + nEasy + "語）を出さない";
   $("opt-skipeasy").checked = !!settings.skipEasy;
@@ -1953,12 +2086,21 @@ $("btn-review").addEventListener("click", ()=>{
   if(dueIdx.length) startFlash(shuffle(dueIdx), "今日の復習");
 });
 $("btn-flash").addEventListener("click", ()=>{
+  if(selLevel === "auto"){
+    const due = shuffle(activeIdx().filter(i=>isDue(i))).slice(0,10);
+    startFlash(due.concat(autoNewWords(30 - due.length)), "フラッシュカード（おまかせ）");
+    return;
+  }
   const pool = scopeIdx();
   const unseen = pool.filter(i=>!recOf(i)), seen = pool.filter(i=>recOf(i));
   startFlash(shuffle(unseen).concat(shuffle(seen)), "フラッシュカード");
 });
 $("btn-quiz").addEventListener("click", ()=> startQuiz("meaning"));
 $("btn-listen").addEventListener("click", ()=> startQuiz("listen"));
+$("btn-blank").addEventListener("click", ()=> startQuiz("blank"));
+$("btn-ja2en").addEventListener("click", ()=> startQuiz("ja2en"));
+$("btn-weak").addEventListener("click", ()=> startQuiz("weak"));
+$("goal-sel").addEventListener("change", e=>{ settings.goal = Number(e.target.value); saveSettings(); renderHome(); });
 $("opt-autospeak").checked = !!settings.autoSpeak;
 $("opt-autospeak").addEventListener("change", e=>{ settings.autoSpeak = e.target.checked; saveSettings(); });
 $("opt-skipeasy").addEventListener("change", e=>{ settings.skipEasy = e.target.checked; saveSettings(); renderHome(); });
@@ -2021,8 +2163,47 @@ function showFlashCard(){
 /* ============ クイズ ============ */
 const QUIZ_N = 10;
 let qList = [], qPos = 0, qCorrect = 0, qMissed = [], qAnswered = false, qMode = "meaning";
+/* 例文の中から見出し語（活用形を含む）を探す */
+function findInSentence(w){
+  const ex = w.ex;
+  const esc2 = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const forms = t => {
+    const f = [t, t+"s", t+"es", t+"ed", t+"d", t+"ing", t+"er", t+"ly"];
+    if(/e$/.test(t)) f.push(t.slice(0,-1)+"ing", t.slice(0,-1)+"ed");
+    if(/y$/.test(t)) f.push(t.slice(0,-1)+"ies", t.slice(0,-1)+"ied", t.slice(0,-1)+"ily");
+    if(/[^aeiou][aeiou][bdgmnprt]$/.test(t)) f.push(t+t.slice(-1)+"ed", t+t.slice(-1)+"ing");
+    return f.sort((a,b)=>b.length-a.length);
+  };
+  const toks = w.en.split(/\s+/);
+  const pat = toks.map((t,k)=> k === 0 ? "(?:" + forms(t).map(esc2).join("|") + ")" : esc2(t)).join("\\s+(?:\\w+\\s+)?");
+  const m = new RegExp("\\b" + pat + "\\b", "i").exec(ex);
+  return m ? { start:m.index, end:m.index + m[0].length } : null;
+}
+function quizPool(){
+  if(qMode === "weak"){
+    return activeIdx().filter(i=>{ const r = recOf(i); return r && r.w > 0; })
+      .sort((a,b)=> (recOf(b).w - recOf(b).s*0.5) - (recOf(a).w - recOf(a).s*0.5));
+  }
+  let pool = scopeIdx();
+  if(qMode === "blank") pool = pool.filter(i=> findInSentence(WORDS[i]));
+  return pool;
+}
 function pickQuiz(){
-  const pool = scopeIdx();
+  if(qMode === "weak") return quizPool().slice(0, 30).sort(()=>Math.random()-.5).slice(0, QUIZ_N);
+  if(selLevel === "auto"){
+    const okFor = i => qMode !== "blank" || findInSentence(WORDS[i]);
+    const act = activeIdx().filter(okFor);
+    const due = shuffle(act.filter(i=>isDue(i)));
+    const weak = act.filter(i=>{ const r = recOf(i); return r && r.w > 0 && !isDue(i) && r.s < 3; }).sort((a,b)=> recOf(b).w - recOf(a).w);
+    const picked = [];
+    const take = arr => { for(const i of arr){ if(picked.length >= QUIZ_N) break; if(picked.indexOf(i) < 0) picked.push(i); } };
+    take(due.slice(0,5)); take(weak.slice(0,2));
+    let guard = 0;
+    while(picked.length < QUIZ_N && guard++ < 5) take(autoNewWords(QUIZ_N*2).filter(okFor));
+    take(shuffle(act));
+    return shuffle(picked);
+  }
+  const pool = quizPool();
   const due = pool.filter(i=>isDue(i));
   const weak = pool.filter(i=>{ const r = recOf(i); return r && r.w > 0 && !isDue(i); })
                    .sort((a,b)=> recOf(b).w - recOf(a).w);
@@ -2034,7 +2215,8 @@ function pickQuiz(){
 }
 function startQuiz(mode){
   if(mode) qMode = mode;
-  $("quiz-title-mode") && ($("quiz-title-mode").textContent = qMode === "listen" ? "リスニング4択" : "4択クイズ");
+  const TT = { meaning:"4択クイズ", listen:"リスニング4択", blank:"例文穴埋め", ja2en:"和→英4択", weak:"弱点集中" };
+  $("quiz-title-mode") && ($("quiz-title-mode").textContent = TT[qMode] || "4択クイズ");
   qList = pickQuiz(); qPos = 0; qCorrect = 0; qMissed = [];
   $("ov-quiz").classList.add("open");
   showQuizQ();
@@ -2053,7 +2235,7 @@ function showQuizQ(){
     }
     body.innerHTML = '<div class="result-score"><div style="color:var(--ink2); font-size:.9rem;">結果</div>'
       + '<div class="n">'+qCorrect+' <span style="font-size:1.4rem; color:var(--ink2);">/ '+qList.length+'</span></div>'
-      + '<div style="font-weight:800;">正答率 '+acc+'%</div></div>' + missHtml;
+      + '<div style="font-weight:800;">正答率 '+acc+'%</div></div>' + missHtml + nextTip(acc);
     foot.innerHTML = '<button class="btn-ghost" id="q-home" style="flex:1;">ホームに戻る</button><button class="btn-primary" id="q-again" style="flex:1; min-height:48px;">もう一度</button>';
     $("q-home").addEventListener("click", ()=>{ closeOverlays(); renderHome(); });
     $("q-again").addEventListener("click", ()=> startQuiz(qMode));
@@ -2063,25 +2245,43 @@ function showQuizQ(){
   }
   qAnswered = false;
   const i = qList[qPos], w = WORDS[i];
-  const listen = qMode === "listen";
+  const listen = qMode === "listen", blank = qMode === "blank", ja2en = qMode === "ja2en";
   $("quiz-cnt").textContent = (qPos+1) + " / " + qList.length;
   $("quiz-prog").style.width = Math.round(qPos/qList.length*100) + "%";
   /* 選択肢: 同レベルの他語から3つ */
   let cand = activeIdx(LV_IDX[w.lv]).filter(x=>x!==i);
+  if(blank){
+    /* 穴埋めは同じ品詞から選ぶ（本番のPart5に近づける） */
+    const p0 = w.pos.charAt(0);
+    const same = activeIdx().filter(x=> x!==i && WORDS[x].pos.charAt(0) === p0 && WORDS[x].en.indexOf(" ") < 0 === (w.en.indexOf(" ") < 0));
+    if(same.length >= 3) cand = same.filter(x=> Math.abs(WORDS[x].lv - w.lv) <= 130).length >= 3 ? same.filter(x=> Math.abs(WORDS[x].lv - w.lv) <= 130) : same;
+  }
   if(cand.length < 3) cand = LV_IDX[w.lv].filter(x=>x!==i);
   const others = shuffle(cand).slice(0,3);
   const opts = shuffle([i].concat(others));
+  let head;
+  if(blank){
+    const m = findInSentence(w);
+    head = '<div class="blank-sent">' + esc(w.ex.slice(0, m.start)) + '<span class="gap" id="q-gap">　</span>' + esc(w.ex.slice(m.end)) + '</div>'
+      + '<div id="q-exja" style="color:var(--ink2); font-size:.82rem; text-align:left; visibility:hidden;">'+esc(w.exja)+'</div>';
+  }else if(ja2en){
+    head = '<div class="w" style="font-size:1.6rem;">'+esc(w.ja)+'</div>';
+  }else if(listen){
+    head = '<div class="w q-hidden" id="q-w">？？？</div>';
+  }else{
+    head = '<div class="w">'+esc(w.en)+'</div>';
+  }
   body.innerHTML =
     '<div class="q-word"><span class="lvchip stchip" style="background:'+lvColor(w.lv)+'; color:#fff;">TOEIC '+w.lv+'</span>'
-    + (listen ? '<div class="w q-hidden" id="q-w">？？？</div>' : '<div class="w">'+esc(w.en)+'</div>')
+    + head
     + '<div><span class="pos" style="display:inline-block; font-size:.8rem; font-weight:700; color:var(--accent); background:var(--surface2); padding:3px 12px; border-radius:99px;">'+esc(w.pos)+'</span></div>'
-    + '<div class="row-center" style="margin-top:12px;"><button class="speak" id="q-speak" aria-label="発音を聞く">'+SPEAK_SVG+'</button></div>'
-    + '<div style="color:var(--ink2); font-size:.88rem; margin-top:10px;">'+(listen ? '発音を聞いて、意味として正しいものを選んでください（何度でも聞けます）' : '意味として正しいものを選んでください')+'</div></div>'
-    + '<div class="q-opts">' + opts.map(oi=>'<button class="q-opt" data-i="'+oi+'">'+esc(WORDS[oi].ja)+'</button>').join("") + '</div>'
+    + ((blank || ja2en) ? '' : '<div class="row-center" style="margin-top:12px;"><button class="speak" id="q-speak" aria-label="発音を聞く">'+SPEAK_SVG+'</button></div>')
+    + '<div style="color:var(--ink2); font-size:.88rem; margin-top:10px;">'+(listen ? '発音を聞いて、意味として正しいものを選んでください（何度でも聞けます）' : blank ? '空欄に入る語を選んでください（語形が変わることがあります）' : ja2en ? 'この意味の英単語を選んでください' : '意味として正しいものを選んでください')+'</div></div>'
+    + '<div class="q-opts">' + opts.map(oi=>'<button class="q-opt" data-i="'+oi+'"'+((blank||ja2en) ? ' style="font-family:inherit; font-weight:700;"' : '')+'>'+esc((blank || ja2en) ? WORDS[oi].en : WORDS[oi].ja)+'</button>').join("") + '</div>'
     + '<div class="q-fb" id="q-fb"></div>';
   foot.innerHTML = "";
-  $("q-speak").addEventListener("click", ()=> speak(w.en));
-  if(listen || settings.autoSpeak) speak(w.en);
+  if($("q-speak")) $("q-speak").addEventListener("click", ()=> speak(w.en));
+  if(listen || (settings.autoSpeak && !blank && !ja2en)) speak(w.en);
   if(qList[qPos+1] != null) prefetchTts(WORDS[qList[qPos+1]].en);
   body.querySelectorAll(".q-opt").forEach(btn=>{
     btn.addEventListener("click", ()=>{
@@ -2093,6 +2293,8 @@ function showQuizQ(){
       playSound(ok);
       if(ok) qCorrect++; else qMissed.push(i);
       if(listen){ const qw = $("q-w"); if(qw){ qw.textContent = w.en; qw.classList.remove("q-hidden"); } }
+      if(blank){ const m = findInSentence(w); const g = $("q-gap"); if(g){ g.textContent = w.ex.slice(m.start, m.end); g.style.fontWeight = "800"; g.style.color = "var(--accent)"; }  const jx = $("q-exja"); if(jx) jx.style.visibility = "visible"; }
+      if((blank || ja2en) && settings.autoSpeak) speak(blank ? w.ex : w.en);
       body.querySelectorAll(".q-opt").forEach(b=>{
         b.disabled = true;
         if(Number(b.dataset.i) === i) b.classList.add("correct");
@@ -2100,13 +2302,24 @@ function showQuizQ(){
       });
       const fb = $("q-fb");
       fb.className = "q-fb show " + (ok ? "ok" : "ng");
-      fb.innerHTML = '<b>'+(ok ? "正解！" : "不正解… 正解は「"+esc(w.ja)+"」")+'</b>'
+      fb.innerHTML = '<b>'+(ok ? "正解！" : "不正解… 正解は「"+esc((blank||ja2en) ? w.en : w.ja)+"」")+'</b>'
+        + ((blank||ja2en) ? '<div style="margin-top:4px;">'+esc(w.en)+'：'+esc(w.ja)+'</div>' : '')
         + '<div class="en">'+esc(w.ex)+'</div><div class="ja">'+esc(w.exja)+'</div>';
       foot.innerHTML = '<button class="btn-ghost" id="q-hide" style="flex:0 0 auto; font-size:.8rem; padding:0 12px;">簡単すぎ・今後出さない</button><button class="btn-primary" id="q-next" style="flex:1;">'+(qPos+1 >= qList.length ? "結果を見る" : "次の問題へ")+'</button>';
       $("q-hide").addEventListener("click", e=>{ setHidden(i, true); e.target.disabled = true; e.target.textContent = "除外しました"; });
       $("q-next").addEventListener("click", ()=>{ qPos++; showQuizQ(); });
     });
   });
+}
+
+function nextTip(acc){
+  const A = adaptiveInfo();
+  let t;
+  if(qMissed.length >= 3) t = "間違いが " + qMissed.length + " 問ありました。<b>弱点集中</b>で今の単語をもう一度固めるのがおすすめです。";
+  else if(acc === 100 && qMode === "meaning") t = "全問正解です。<b>例文穴埋め</b>か<b>和→英</b>で、使い方と思い出す力を確認しましょう。";
+  else if(acc >= 80 && qMode !== "listen") t = "好調です。<b>リスニング4択</b>で、耳でも分かるか確認しましょう。";
+  else t = "この調子で続けましょう。おまかせは成績に合わせて出題レベルを自動で調整します。";
+  return '<div class="next-tip">' + t + '<div style="margin-top:6px; color:var(--ink2); font-size:.8rem;">今のレベル：TOEIC ' + A.cur + '</div></div>';
 }
 
 /* ============ 単語リスト ============ */
