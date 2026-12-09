@@ -1875,8 +1875,10 @@ function playSound(ok){
 
 /* ---- 設定（進捗とは別キーに保存） ---- */
 const SET_KEY = "toeic-vocab-app-settings";
-let settings = { autoSpeak:false, skipEasy:true, hidden:[], shown:[] };
+let settings = { autoSpeak:true, skipEasy:true, hidden:[], shown:[] };
 try{ const r = JSON.parse(localStorage.getItem(SET_KEY) || "null"); if(r && typeof r === "object") settings = Object.assign(settings, r); }catch(e){}
+/* 自動読み上げを標準でONにする（一度だけ適用。その後はスイッチでOFFにできる） */
+if(!settings.autoSpeakDefaultOn){ settings.autoSpeak = true; settings.autoSpeakDefaultOn = true; saveSettings(); }
 if(!Array.isArray(settings.hidden)) settings.hidden = [];
 if(!Array.isArray(settings.shown)) settings.shown = [];
 function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(settings)); }catch(e){} }
