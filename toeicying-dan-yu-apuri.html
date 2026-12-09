@@ -10,6 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="TOEIC単語" />
+    <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="data:," />
     <title>TOEIC英単語アプリ</title>
     <style>
@@ -1366,20 +1367,121 @@ function applyResult(i, correct){
   saveStore();
 }
 
-/* ============ 音声 ============ */
+/* ============ 音声 ============
+   主方式：<audio> 要素でTTS音声をストリーミング再生（Google → Youdao の順）
+   フォールバック：speechSynthesis
+   iOSはユーザー操作中に再生を始めないと無音になるため、
+   同じ<audio>要素を使い回し、クリック処理の中で同期的に play() する。
+   <audio> はiPhoneのマナーモード（消音スイッチ）中でも鳴る。 */
+const TTS_SOURCES = [
+  t => "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-US&ttsspeed=0.9&q=" + encodeURIComponent(t),
+  t => "https://dict.youdao.com/dictvoice?type=2&audio=" + encodeURIComponent(t)
+];
+const ttsAudio = new Audio();
+ttsAudio.preload = "auto";
+ttsAudio.setAttribute("playsinline", "");
+let ttsSeq = 0, ttsTimer = null;
+
+/* 効果音（Web Audio）とTTSをiOSでもマナーモード中に鳴らす（Safari 16.4+） */
+try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+
+function stopSpeak(){
+  ttsSeq++;
+  clearTimeout(ttsTimer);
+  try{ ttsAudio.pause(); }catch(e){}
+  try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+}
 function speak(text){
+  if(!text) return;
+  stopSpeak();
+  const seq = ttsSeq;
+  playTts(text, 0, seq);
+}
+function playTts(text, idx, seq){
+  if(seq !== ttsSeq) return;
+  if(idx >= TTS_SOURCES.length){ speakSynth(text); return; }
+  let done = false;
+  const next = () => {
+    if(done || seq !== ttsSeq) return;
+    done = true; clearTimeout(ttsTimer); cleanup();
+    playTts(text, idx + 1, seq);
+  };
+  const ok = () => { if(!done){ done = true; clearTimeout(ttsTimer); cleanup(); } };
+  const cleanup = () => {
+    ttsAudio.removeEventListener("error", next);
+    ttsAudio.removeEventListener("playing", ok);
+  };
+  ttsAudio.addEventListener("error", next);
+  ttsAudio.addEventListener("playing", ok);
+  try{
+    ttsAudio.src = TTS_SOURCES[idx](text);
+    ttsAudio.playbackRate = 1;
+    const p = ttsAudio.play(); /* クリック処理の中で同期的に呼ぶ */
+    if(p && p.catch) p.catch(err => { if(!err || err.name !== "AbortError") next(); });
+  }catch(e){ next(); return; }
+  /* 通信が遅い・オフラインのときは次の方式へ */
+  ttsTimer = setTimeout(next, 4000);
+}
+
+/* ---- speechSynthesis（フォールバック） ---- */
+let synthVoice = null;
+const PREFERRED_VOICES = ["Samantha","Alex","Ava","Allison","Susan","Zoe","Nicky","Tom","Aaron","Google US English","Microsoft Aria","Microsoft Jenny","Microsoft Zira"];
+const NOVELTY = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley/i;
+function pickVoice(){
+  try{
+    const vs = speechSynthesis.getVoices().filter(v => v.lang && /^en[-_]?US/i.test(v.lang) && !NOVELTY.test(v.name));
+    if(!vs.length) return null;
+    for(const n of PREFERRED_VOICES){ const v = vs.find(x => x.name.indexOf(n) === 0); if(v) return v; }
+    return vs.find(v => v.localService) || vs[0];
+  }catch(e){ return null; }
+}
+if("speechSynthesis" in window){
+  try{
+    synthVoice = pickVoice();
+    speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", () => { synthVoice = pickVoice(); });
+  }catch(e){}
+}
+function speakSynth(text){
   try{
     if(!("speechSynthesis" in window)) return;
-    speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US"; u.rate = 0.92;
-    const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.indexOf("en") === 0);
-    if(vs.length) u.voice = vs[0];
+    if(!synthVoice) synthVoice = pickVoice();
+    if(synthVoice) u.voice = synthVoice;
+    if(speechSynthesis.paused) speechSynthesis.resume();
     speechSynthesis.speak(u);
   }catch(e){}
 }
-if("speechSynthesis" in window){ try{ speechSynthesis.getVoices(); }catch(e){} }
+
+/* ---- 効果音（Web Audio） ---- */
 let audioCtx = null;
+function ensureCtx(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state !== "running") audioCtx.resume();
+  }catch(e){}
+  return audioCtx;
+}
+/* 最初のタップで音声系をまとめて解錠（iOS対策） */
+let audioUnlocked = false;
+function unlockAudio(){
+  if(audioUnlocked) return;
+  audioUnlocked = true;
+  const ctx = ensureCtx();
+  try{
+    const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
+    s.buffer = b; s.connect(ctx.destination); s.start(0);
+  }catch(e){}
+  try{
+    if("speechSynthesis" in window && !speechSynthesis.speaking){
+      const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+["touchend","pointerup","click","keydown"].forEach(ev => document.addEventListener(ev, unlockAudio, {capture:true, passive:true}));
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible" && audioCtx && audioCtx.state !== "running"){ try{ audioCtx.resume(); }catch(e){} }
+});
 function tone(freq, t0, dur, type, vol){
   const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
   osc.type = type || "sine"; osc.frequency.value = freq;
@@ -1391,11 +1493,15 @@ function tone(freq, t0, dur, type, vol){
 }
 function playSound(ok){
   try{
-    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if(audioCtx.state === "suspended") audioCtx.resume();
-    const t = audioCtx.currentTime;
-    if(ok){ tone(880, t, 0.16); tone(1318.5, t + 0.11, 0.24); }
-    else{ tone(196, t, 0.28, "triangle", 0.22); tone(147, t + 0.05, 0.3, "triangle", 0.18); }
+    const ctx = ensureCtx();
+    if(!ctx) return;
+    const run = () => {
+      const t = ctx.currentTime + 0.01;
+      if(ok){ tone(880, t, 0.16); tone(1318.5, t + 0.11, 0.24); }
+      else{ tone(196, t, 0.28, "triangle", 0.22); tone(147, t + 0.05, 0.3, "triangle", 0.18); }
+    };
+    if(ctx.state === "running") run();
+    else ctx.resume().then(run).catch(run);
   }catch(e){}
 }
 
@@ -1419,7 +1525,7 @@ document.querySelectorAll("nav.tabbar button").forEach(b=>{
     window.scrollTo(0,0);
   });
 });
-function closeOverlays(){ $("ov-flash").classList.remove("open"); $("ov-quiz").classList.remove("open"); if("speechSynthesis" in window) speechSynthesis.cancel(); }
+function closeOverlays(){ $("ov-flash").classList.remove("open"); $("ov-quiz").classList.remove("open"); stopSpeak(); }
 document.querySelectorAll("[data-close]").forEach(b=> b.addEventListener("click", ()=>{ closeOverlays(); renderHome(); }));
 
 /* ============ ホーム ============ */
