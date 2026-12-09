@@ -11,7 +11,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="TOEIC単語" />
     <meta name="referrer" content="no-referrer" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="toeic-icon-192.png" />
+    <link rel="apple-touch-icon" href="toeic-icon-180.png" />
+    <link rel="manifest" href="toeic.webmanifest" />
     <title>TOEIC英単語アプリ</title>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
@@ -68,6 +70,15 @@
       .mode-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
       .mode-btn{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 14px; text-align:left; min-height:104px; }
       .mode-btn .t{ font-size:1.05rem; font-weight:800; display:block; margin-bottom:4px; }
+      .mode-btn.wide{ grid-column:1 / -1; min-height:84px; }
+      .toggle-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:12px; font-weight:700; font-size:.92rem; }
+      .toggle-row input{ width:24px; height:24px; accent-color:var(--accent); flex:none; }
+      .bk-btns{ display:flex; gap:10px; flex-wrap:wrap; }
+      .bk-btns button{ flex:1 1 140px; }
+      .bk-area{ width:100%; min-height:90px; margin-top:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface2); color:var(--ink); font-size:.8rem; padding:8px; box-sizing:border-box; display:none; }
+      .bk-area.show{ display:block; }
+      .bk-msg{ font-size:.85rem; margin-top:8px; min-height:1.2em; color:var(--ink2); }
+      .q-hidden{ font-size:2.1rem; font-weight:800; letter-spacing:.2em; color:var(--ink2); }
       .mode-btn .d{ font-size:.78rem; color:var(--ink2); display:block; line-height:1.45; }
       /* summary strip */
       .stats3{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
@@ -202,7 +213,12 @@
             <span class="t">4択クイズ（10問）</span>
             <span class="d">意味を4択で選ぶ。弱点と復習期限の単語を優先して出題</span>
           </button>
+          <button class="mode-btn wide" id="btn-listen">
+            <span class="t">リスニング4択（10問）</span>
+            <span class="d">英単語は見せずに発音だけを聞いて意味を選ぶ。TOEICのリスニング対策に</span>
+          </button>
         </div>
+        <label class="toggle-row"><span>カード・問題を表示したら自動で発音する</span><input type="checkbox" id="opt-autospeak" /></label>
 
         <h2>学習サマリー</h2>
         <div class="stats3">
@@ -251,6 +267,22 @@
           <div id="hist-list"></div>
         </div>
         <div class="card" style="margin-top:14px;">
+          <div style="font-weight:800;">バックアップ・引き継ぎ</div>
+          <p style="font-size:.88rem; color:var(--ink2); margin:8px 0 12px;">学習記録はこの端末のブラウザ内だけに保存されています。iPhoneではホーム画面アプリとSafariで記録が別々になり、機種変更やSafariのデータ削除で消えます。定期的に書き出しておくと安心です。</p>
+          <div class="bk-btns">
+            <button class="btn-primary" id="bk-export" style="min-height:48px;">書き出す</button>
+            <button class="btn-ghost" id="bk-copy">コピー</button>
+          </div>
+          <div class="bk-btns" style="margin-top:10px;">
+            <button class="btn-ghost" id="bk-import-file">ファイルで復元</button>
+            <button class="btn-ghost" id="bk-import-text">貼り付けて復元</button>
+          </div>
+          <input type="file" id="bk-file" accept=".json,application/json,text/plain" style="display:none;" />
+          <textarea class="bk-area" id="bk-text" placeholder="書き出したテキストをここに貼り付け"></textarea>
+          <button class="btn-primary" id="bk-text-go" style="display:none; margin-top:8px; width:100%; min-height:48px;">貼り付けた内容で読み込む</button>
+          <div class="bk-msg" id="bk-msg"></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
           <div style="font-weight:800;">データのリセット</div>
           <p style="font-size:.88rem; color:var(--ink2); margin:8px 0 12px;">学習記録・SRSの状態・クイズ履歴をすべて消去します。この端末のブラウザ内に保存された記録だけが対象です。</p>
           <button class="danger" id="btn-reset">すべての記録をリセット</button>
@@ -281,7 +313,7 @@
     <div class="overlay" id="ov-quiz">
       <div class="ov-head">
         <button class="x" data-close aria-label="閉じる">✕</button>
-        <span class="ttl">4択クイズ</span>
+        <span class="ttl" id="quiz-title-mode">4択クイズ</span>
         <span class="cnt" id="quiz-cnt"></span>
       </div>
       <div class="prog"><i id="quiz-prog" style="width:0%"></i></div>
@@ -1505,6 +1537,23 @@ function playSound(ok){
   }catch(e){}
 }
 
+/* ---- 設定（進捗とは別キーに保存） ---- */
+const SET_KEY = "toeic-vocab-app-settings";
+let settings = { autoSpeak:false };
+try{ const r = JSON.parse(localStorage.getItem(SET_KEY) || "null"); if(r && typeof r === "object") settings = Object.assign(settings, r); }catch(e){}
+function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(settings)); }catch(e){} }
+
+/* ---- 音声の先読み（ブラウザのキャッシュに載せて再生を速くする） ---- */
+const prefetched = new Set();
+function prefetchTts(text){
+  try{
+    if(!text || prefetched.has(text) || prefetched.size > 300) return;
+    prefetched.add(text);
+    const a = new Audio(); a.preload = "auto"; a.muted = true;
+    a.src = TTS_SOURCES[0](text); a.load();
+  }catch(e){}
+}
+
 /* ============ ユーティリティ ============ */
 const $ = id => document.getElementById(id);
 function shuffle(a){ const x = a.slice(); for(let i=x.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
@@ -1563,7 +1612,10 @@ $("btn-flash").addEventListener("click", ()=>{
   const unseen = pool.filter(i=>!recOf(i)), seen = pool.filter(i=>recOf(i));
   startFlash(shuffle(unseen).concat(shuffle(seen)), "フラッシュカード");
 });
-$("btn-quiz").addEventListener("click", ()=> startQuiz());
+$("btn-quiz").addEventListener("click", ()=> startQuiz("meaning"));
+$("btn-listen").addEventListener("click", ()=> startQuiz("listen"));
+$("opt-autospeak").checked = !!settings.autoSpeak;
+$("opt-autospeak").addEventListener("change", e=>{ settings.autoSpeak = e.target.checked; saveSettings(); });
 
 /* ============ フラッシュカード ============ */
 let fQueue = [], fPos = 0, fFlipped = false, fDone = 0;
@@ -1602,6 +1654,9 @@ function showFlashCard(){
     + '</div></div>';
   foot.innerHTML = '<button class="btn-ghost" style="flex:1;" id="f-skip">スキップ</button>';
   $("f-speak").addEventListener("click", e=>{ e.stopPropagation(); speak(w.en); });
+  if(settings.autoSpeak) speak(w.en);
+  prefetchTts(w.ex);
+  if(fQueue[fPos+1] != null) prefetchTts(WORDS[fQueue[fPos+1]].en);
   $("fcard").addEventListener("click", ()=>{
     if(fFlipped) return;
     fFlipped = true;
@@ -1618,7 +1673,7 @@ function showFlashCard(){
 
 /* ============ クイズ ============ */
 const QUIZ_N = 10;
-let qList = [], qPos = 0, qCorrect = 0, qMissed = [], qAnswered = false;
+let qList = [], qPos = 0, qCorrect = 0, qMissed = [], qAnswered = false, qMode = "meaning";
 function pickQuiz(){
   const pool = scopeIdx();
   const due = pool.filter(i=>isDue(i));
@@ -1630,7 +1685,9 @@ function pickQuiz(){
   take(shuffle(due)); take(weak); take(shuffle(rest));
   return picked;
 }
-function startQuiz(){
+function startQuiz(mode){
+  if(mode) qMode = mode;
+  $("quiz-title-mode") && ($("quiz-title-mode").textContent = qMode === "listen" ? "リスニング4択" : "4択クイズ");
   qList = pickQuiz(); qPos = 0; qCorrect = 0; qMissed = [];
   $("ov-quiz").classList.add("open");
   showQuizQ();
@@ -1652,13 +1709,14 @@ function showQuizQ(){
       + '<div style="font-weight:800;">正答率 '+acc+'%</div></div>' + missHtml;
     foot.innerHTML = '<button class="btn-ghost" id="q-home" style="flex:1;">ホームに戻る</button><button class="btn-primary" id="q-again" style="flex:1; min-height:48px;">もう一度</button>';
     $("q-home").addEventListener("click", ()=>{ closeOverlays(); renderHome(); });
-    $("q-again").addEventListener("click", ()=> startQuiz());
+    $("q-again").addEventListener("click", ()=> startQuiz(qMode));
     $("quiz-cnt").textContent = "";
     $("quiz-prog").style.width = "100%";
     return;
   }
   qAnswered = false;
   const i = qList[qPos], w = WORDS[i];
+  const listen = qMode === "listen";
   $("quiz-cnt").textContent = (qPos+1) + " / " + qList.length;
   $("quiz-prog").style.width = Math.round(qPos/qList.length*100) + "%";
   /* 選択肢: 同レベルの他語から3つ */
@@ -1666,14 +1724,16 @@ function showQuizQ(){
   const opts = shuffle([i].concat(others));
   body.innerHTML =
     '<div class="q-word"><span class="lvchip stchip" style="background:'+lvColor(w.lv)+'; color:#fff;">TOEIC '+w.lv+'</span>'
-    + '<div class="w">'+esc(w.en)+'</div>'
+    + (listen ? '<div class="w q-hidden" id="q-w">？？？</div>' : '<div class="w">'+esc(w.en)+'</div>')
     + '<div><span class="pos" style="display:inline-block; font-size:.8rem; font-weight:700; color:var(--accent); background:var(--surface2); padding:3px 12px; border-radius:99px;">'+esc(w.pos)+'</span></div>'
     + '<div class="row-center" style="margin-top:12px;"><button class="speak" id="q-speak" aria-label="発音を聞く">'+SPEAK_SVG+'</button></div>'
-    + '<div style="color:var(--ink2); font-size:.88rem; margin-top:10px;">意味として正しいものを選んでください</div></div>'
+    + '<div style="color:var(--ink2); font-size:.88rem; margin-top:10px;">'+(listen ? '発音を聞いて、意味として正しいものを選んでください（何度でも聞けます）' : '意味として正しいものを選んでください')+'</div></div>'
     + '<div class="q-opts">' + opts.map(oi=>'<button class="q-opt" data-i="'+oi+'">'+esc(WORDS[oi].ja)+'</button>').join("") + '</div>'
     + '<div class="q-fb" id="q-fb"></div>';
   foot.innerHTML = "";
   $("q-speak").addEventListener("click", ()=> speak(w.en));
+  if(listen || settings.autoSpeak) speak(w.en);
+  if(qList[qPos+1] != null) prefetchTts(WORDS[qList[qPos+1]].en);
   body.querySelectorAll(".q-opt").forEach(btn=>{
     btn.addEventListener("click", ()=>{
       if(qAnswered) return;
@@ -1683,6 +1743,7 @@ function showQuizQ(){
       applyResult(i, ok);
       playSound(ok);
       if(ok) qCorrect++; else qMissed.push(i);
+      if(listen){ const qw = $("q-w"); if(qw){ qw.textContent = w.en; qw.classList.remove("q-hidden"); } }
       body.querySelectorAll(".q-opt").forEach(b=>{
         b.disabled = true;
         if(Number(b.dataset.i) === i) b.classList.add("correct");
@@ -1785,6 +1846,58 @@ $("btn-reset-yes").addEventListener("click", ()=>{
   $("reset-confirm").classList.remove("show");
   renderProgress(); renderHome();
 });
+
+/* ============ バックアップ ============ */
+function bkMsg(t, bad){ const m = $("bk-msg"); m.textContent = t; m.style.color = bad ? "var(--bad)" : "var(--ink2)"; }
+function exportText(){ return JSON.stringify({ app:"toeic-vocab-app", key:LS_KEY, exportedAt:new Date().toISOString(), data:store }); }
+function bkFileName(){ return "toeic-vocab-backup-" + todayStr(0) + ".json"; }
+$("bk-export").addEventListener("click", async ()=>{
+  const txt = exportText(), name = bkFileName();
+  try{
+    const file = new File([txt], name, { type:"application/json" });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){
+      await navigator.share({ files:[file], title:"TOEIC単語 バックアップ" });
+      bkMsg("書き出しました（" + name + "）"); return;
+    }
+  }catch(e){ if(e && e.name === "AbortError"){ bkMsg("キャンセルしました"); return; } }
+  try{
+    const url = URL.createObjectURL(new Blob([txt], { type:"application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 5000);
+    bkMsg("ダウンロードしました（" + name + "）");
+  }catch(e){ bkMsg("書き出せませんでした。「コピー」を使ってください", true); }
+});
+$("bk-copy").addEventListener("click", async ()=>{
+  const txt = exportText();
+  try{ await navigator.clipboard.writeText(txt); bkMsg("コピーしました。メモアプリなどに貼り付けて保管してください"); }
+  catch(e){ const ta = $("bk-text"); ta.value = txt; ta.classList.add("show"); ta.select(); bkMsg("自動コピーできなかったので、下の欄から手動でコピーしてください", true); }
+});
+function importFromText(txt){
+  let obj;
+  try{ obj = JSON.parse(String(txt).trim()); }catch(e){ bkMsg("読み込めませんでした（形式が正しくありません）", true); return; }
+  const d = obj && obj.data ? obj.data : obj;
+  if(!d || typeof d.p !== "object" || !Array.isArray(d.hist)){ bkMsg("このアプリのバックアップではないようです", true); return; }
+  const n = Object.keys(d.p).length;
+  if(!confirm("バックアップ（学習済み " + n + " 語）で今の記録を上書きします。よろしいですか？")) return;
+  store = { p:d.p, hist:d.hist };
+  saveStore();
+  renderProgress(); renderHome();
+  $("bk-text").classList.remove("show"); $("bk-text-go").style.display = "none";
+  bkMsg("読み込みました（学習済み " + n + " 語）");
+}
+$("bk-import-file").addEventListener("click", ()=> $("bk-file").click());
+$("bk-file").addEventListener("change", e=>{
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=> importFromText(r.result);
+  r.onerror = ()=> bkMsg("ファイルを読めませんでした", true);
+  r.readAsText(f); e.target.value = "";
+});
+$("bk-import-text").addEventListener("click", ()=>{
+  const ta = $("bk-text"); ta.value = ""; ta.classList.add("show"); $("bk-text-go").style.display = "block"; ta.focus();
+});
+$("bk-text-go").addEventListener("click", ()=> importFromText($("bk-text").value));
 
 /* 初期表示 */
 renderHome();
