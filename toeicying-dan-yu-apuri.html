@@ -1,0 +1,1687 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#2f4bd7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12151f" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="TOEIC単語" />
+    <link rel="icon" href="data:," />
+    <title>TOEIC英単語アプリ</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#eef1f8; --surface:#ffffff; --surface2:#e4e9f5; --ink:#182036;
+        --ink2:#5a6480; --line:#d5dbea; --accent:#2f4bd7; --accent-ink:#ffffff;
+        --good:#0e9f6e; --good-bg:#e2f6ec; --bad:#e03131; --bad-bg:#fdecec;
+        --lv600:#0ca678; --lv730:#e8890c; --lv860:#7048e8;
+        --radius:16px; --shadow:0 2px 10px rgba(24,32,54,.08);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#10131d; --surface:#1a1f2e; --surface2:#232a3f; --ink:#e9ecf5; --ink2:#9aa4bd;
+          --line:#2c3449; --accent:#6d87f0; --accent-ink:#0e1220;
+          --good:#2fbf8f; --good-bg:#12362a; --bad:#ff6b6b; --bad-bg:#3d1d22;
+          --shadow:0 2px 10px rgba(0,0,0,.35);
+        }
+      }
+      *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+      html{ font-size:16px; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
+        line-height:1.55;
+      }
+      main{ max-width:640px; margin:0 auto; padding:16px 16px 110px; }
+      h1{ font-size:1.35rem; margin:4px 0 2px; letter-spacing:.01em; }
+      .sub{ color:var(--ink2); font-size:.85rem; margin:0 0 14px; }
+      h2{ font-size:1rem; margin:22px 0 10px; display:flex; align-items:center; gap:8px; }
+      h2 .tag{ font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--surface2); color:var(--ink2); }
+      .card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; }
+      /* review banner */
+      .review-card{ background:linear-gradient(135deg,#2f4bd7,#5b3df0); color:#fff; border:none; }
+      .review-card .big{ font-size:2.6rem; font-weight:800; line-height:1; }
+      .review-card .lbl{ font-size:.85rem; opacity:.85; }
+      .review-card button{ background:#fff; color:#2f4bd7; }
+      /* buttons */
+      button{ font:inherit; cursor:pointer; border:none; border-radius:12px; }
+      .btn-primary{ background:var(--accent); color:var(--accent-ink); font-weight:700; width:100%; min-height:56px; font-size:1.05rem; border-radius:14px; }
+      .btn-primary:disabled{ opacity:.45; cursor:default; }
+      .btn-ghost{ background:var(--surface2); color:var(--ink); font-weight:600; min-height:48px; padding:0 18px; }
+      .btn-good{ background:var(--good); color:#fff; font-weight:700; min-height:60px; font-size:1.05rem; flex:1; }
+      .btn-bad{ background:var(--bad); color:#fff; font-weight:700; min-height:60px; font-size:1.05rem; flex:1; }
+      /* segmented */
+      .seg{ display:flex; background:var(--surface2); border-radius:12px; padding:4px; gap:4px; }
+      .seg button{ flex:1; min-height:44px; background:transparent; color:var(--ink2); font-weight:700; border-radius:9px; font-size:.95rem; }
+      .seg button.on{ background:var(--surface); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.15); }
+      .seg button.on[data-lv="600"]{ color:var(--lv600); }
+      .seg button.on[data-lv="730"]{ color:var(--lv730); }
+      .seg button.on[data-lv="860"]{ color:var(--lv860); }
+      .mode-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+      .mode-btn{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 14px; text-align:left; min-height:104px; }
+      .mode-btn .t{ font-size:1.05rem; font-weight:800; display:block; margin-bottom:4px; }
+      .mode-btn .d{ font-size:.78rem; color:var(--ink2); display:block; line-height:1.45; }
+      /* summary strip */
+      .stats3{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+      .stat{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 8px; text-align:center; }
+      .stat .n{ font-size:1.35rem; font-weight:800; }
+      .stat .l{ font-size:.72rem; color:var(--ink2); }
+      /* bottom nav */
+      nav.tabbar{
+        position:fixed; left:0; right:0; bottom:0; z-index:40;
+        background:var(--surface); border-top:1px solid var(--line);
+        display:flex; padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      nav.tabbar button{ flex:1; background:transparent; color:var(--ink2); min-height:60px; font-size:.78rem; font-weight:700; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius:0; }
+      nav.tabbar button svg{ width:24px; height:24px; }
+      nav.tabbar button.on{ color:var(--accent); }
+      /* study overlay */
+      .overlay{ position:fixed; inset:0; z-index:60; background:var(--bg); display:none; flex-direction:column; }
+      .overlay.open{ display:flex; }
+      .ov-head{ display:flex; align-items:center; gap:10px; padding:12px 16px; padding-top:max(12px, env(safe-area-inset-top, 0px)); max-width:640px; width:100%; margin:0 auto; }
+      .ov-head .x{ width:44px; height:44px; min-height:44px; border-radius:50%; background:var(--surface2); color:var(--ink); font-size:1.1rem; flex:none; }
+      .ov-head .ttl{ font-weight:800; }
+      .ov-head .cnt{ margin-left:auto; color:var(--ink2); font-weight:700; font-size:.9rem; }
+      .prog{ height:6px; background:var(--surface2); border-radius:99px; overflow:hidden; margin:0 16px; max-width:608px; width:calc(100% - 32px); align-self:center; }
+      .prog i{ display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .3s; }
+      .ov-body{ flex:1; overflow-y:auto; width:100%; max-width:640px; margin:0 auto; padding:16px; display:flex; flex-direction:column; }
+      .ov-foot{ width:100%; max-width:640px; margin:0 auto; padding:12px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); display:flex; gap:12px; }
+      /* flashcard */
+      .fcard{ background:var(--surface); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:28px 22px; text-align:center; cursor:pointer; user-select:none; flex:1; display:flex; flex-direction:column; justify-content:center; }
+      .fcard .word{ font-size:2.3rem; font-weight:800; letter-spacing:.01em; word-break:break-word; }
+      .fcard .pos{ display:inline-block; margin-top:8px; font-size:.8rem; font-weight:700; color:var(--accent); background:var(--surface2); padding:3px 12px; border-radius:99px; }
+      .fcard .lvchip{ font-size:.72rem; font-weight:800; padding:3px 10px; border-radius:99px; color:#fff; }
+      .fcard .hint{ margin-top:22px; color:var(--ink2); font-size:.85rem; }
+      .fcard .mean{ font-size:1.5rem; font-weight:800; margin-top:6px; }
+      .fcard .ex{ margin-top:18px; text-align:left; background:var(--surface2); border-radius:12px; padding:14px; }
+      .fcard .ex .en{ font-size:1rem; font-weight:600; }
+      .fcard .ex .ja{ font-size:.88rem; color:var(--ink2); margin-top:4px; }
+      .speak{ width:52px; height:52px; min-height:52px; border-radius:50%; background:var(--accent); color:#fff; flex:none; display:inline-flex; align-items:center; justify-content:center; }
+      .speak svg{ width:26px; height:26px; }
+      .speak.sm{ width:40px; height:40px; min-height:40px; background:var(--surface2); color:var(--ink); }
+      .speak.sm svg{ width:20px; height:20px; }
+      .row-center{ display:flex; align-items:center; justify-content:center; gap:14px; }
+      /* quiz */
+      .q-word{ text-align:center; padding:10px 0 4px; }
+      .q-word .w{ font-size:2.1rem; font-weight:800; }
+      .q-opts{ display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+      .q-opt{ background:var(--surface); border:2px solid var(--line); border-radius:14px; min-height:60px; padding:12px 16px; text-align:left; font-size:1rem; font-weight:600; color:var(--ink); width:100%; }
+      .q-opt.correct{ border-color:var(--good); background:var(--good-bg); }
+      .q-opt.wrong{ border-color:var(--bad); background:var(--bad-bg); }
+      .q-opt:disabled{ opacity:1; }
+      .q-fb{ margin-top:14px; border-radius:14px; padding:14px; display:none; }
+      .q-fb.show{ display:block; }
+      .q-fb.ok{ background:var(--good-bg); }
+      .q-fb.ng{ background:var(--bad-bg); }
+      .q-fb .en{ font-weight:600; margin-top:6px; }
+      .q-fb .ja{ color:var(--ink2); font-size:.88rem; }
+      /* result */
+      .result-score{ text-align:center; padding:16px 0; }
+      .result-score .n{ font-size:3rem; font-weight:800; }
+      .miss-list{ margin-top:8px; }
+      .miss-list .m{ display:flex; justify-content:space-between; gap:10px; padding:9px 2px; border-bottom:1px solid var(--line); font-size:.92rem; }
+      .miss-list .m b{ white-space:nowrap; }
+      .miss-list .m span{ color:var(--ink2); text-align:right; }
+      /* word list */
+      .search-wrap{ position:sticky; top:0; z-index:5; background:var(--bg); padding:4px 0 10px; }
+      .search-wrap input{ width:100%; min-height:50px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); padding:0 14px; font-size:1rem; }
+      .chips{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
+      .chips button{ min-height:38px; padding:0 14px; border-radius:99px; background:var(--surface); border:1px solid var(--line); color:var(--ink2); font-weight:700; font-size:.85rem; }
+      .chips button.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+      .wrow{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:8px; cursor:pointer; }
+      .wrow .top{ display:flex; align-items:baseline; gap:8px; }
+      .wrow .w{ font-weight:800; font-size:1.05rem; }
+      .wrow .p{ font-size:.72rem; color:var(--accent); font-weight:700; }
+      .wrow .mn{ color:var(--ink2); font-size:.88rem; margin-left:auto; text-align:right; }
+      .wrow .detail{ display:none; margin-top:10px; background:var(--surface2); border-radius:10px; padding:10px 12px; font-size:.9rem; }
+      .wrow.open .detail{ display:block; }
+      .wrow .detail .ja{ color:var(--ink2); font-size:.84rem; margin-top:2px; }
+      .stchip{ font-size:.66rem; font-weight:800; padding:2px 8px; border-radius:99px; flex:none; }
+      .st0{ background:var(--surface2); color:var(--ink2); }
+      .st1{ background:#fff3d6; color:#9a6200; }
+      .st2{ background:var(--good-bg); color:var(--good); }
+      @media (prefers-color-scheme: dark){ .st1{ background:#3a2f10; color:#f5c04e; } }
+      .due-note{ font-size:.72rem; color:var(--bad); font-weight:700; }
+      /* progress */
+      .lvbar{ margin-top:14px; }
+      .lvbar .head{ display:flex; justify-content:space-between; font-size:.88rem; font-weight:700; }
+      .lvbar .bar{ height:12px; background:var(--surface2); border-radius:99px; overflow:hidden; display:flex; margin-top:6px; }
+      .lvbar .bar i{ display:block; height:100%; }
+      .lvbar .legend{ font-size:.74rem; color:var(--ink2); margin-top:4px; }
+      .hist-row{ display:flex; justify-content:space-between; padding:10px 2px; border-bottom:1px solid var(--line); font-size:.92rem; }
+      .hist-row .d{ color:var(--ink2); }
+      .danger{ background:var(--bad-bg); color:var(--bad); font-weight:700; min-height:50px; width:100%; border-radius:12px; }
+      .confirm-box{ display:none; margin-top:10px; background:var(--bad-bg); border-radius:12px; padding:14px; }
+      .confirm-box.show{ display:block; }
+      .confirm-box p{ margin:0 0 10px; font-size:.9rem; }
+      .empty{ text-align:center; color:var(--ink2); padding:28px 10px; font-size:.92rem; }
+      .view{ display:none; }
+      .view.on{ display:block; }
+      .done-banner{ text-align:center; padding:30px 10px; }
+      .done-banner .big{ font-size:1.4rem; font-weight:800; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- HOME -->
+      <section id="view-home" class="view on">
+        <h1>TOEIC英単語</h1>
+        <p class="sub" id="today-line"></p>
+
+        <div class="card review-card">
+          <div class="lbl">今日の復習</div>
+          <div style="display:flex; align-items:flex-end; gap:8px; margin:6px 0 12px;">
+            <span class="big" id="due-count">0</span><span style="padding-bottom:6px; font-weight:700;">語が復習期限です</span>
+          </div>
+          <button class="btn-primary" id="btn-review" style="min-height:52px;">復習をはじめる</button>
+        </div>
+
+        <h2>レベルを選ぶ <span class="tag">カード・クイズ共通</span></h2>
+        <div class="seg" id="lv-seg">
+          <button data-lv="all" class="on">すべて</button>
+          <button data-lv="600">600</button>
+          <button data-lv="730">730</button>
+          <button data-lv="860">860</button>
+        </div>
+
+        <h2>学習モード</h2>
+        <div class="mode-grid">
+          <button class="mode-btn" id="btn-flash">
+            <span class="t">フラッシュカード</span>
+            <span class="d">単語を見て意味を思い出す。タップで答え合わせ、自己判定で進める</span>
+          </button>
+          <button class="mode-btn" id="btn-quiz">
+            <span class="t">4択クイズ（10問）</span>
+            <span class="d">意味を4択で選ぶ。弱点と復習期限の単語を優先して出題</span>
+          </button>
+        </div>
+
+        <h2>学習サマリー</h2>
+        <div class="stats3">
+          <div class="stat"><div class="n" id="st-learned">0</div><div class="l">学習済み / 1000</div></div>
+          <div class="stat"><div class="n" id="st-mastered">0</div><div class="l">定着した単語</div></div>
+          <div class="stat"><div class="n" id="st-acc">–</div><div class="l">クイズ通算正答率</div></div>
+        </div>
+      </section>
+
+      <!-- LIST -->
+      <section id="view-list" class="view">
+        <h1>単語リスト</h1>
+        <p class="sub" id="list-count"></p>
+        <div class="search-wrap">
+          <input type="search" id="search" placeholder="単語・意味で検索（例：apply / 応募）" autocomplete="off" />
+          <div class="chips" id="list-chips">
+            <button data-f="all" class="on">すべて</button>
+            <button data-f="600">600</button>
+            <button data-f="730">730</button>
+            <button data-f="860">860</button>
+            <button data-f="s0">未学習</button>
+            <button data-f="s1">学習中</button>
+            <button data-f="s2">定着</button>
+            <button data-f="due">復習期限</button>
+          </div>
+        </div>
+        <div id="word-list"></div>
+      </section>
+
+      <!-- PROGRESS -->
+      <section id="view-progress" class="view">
+        <h1>進捗</h1>
+        <p class="sub">レベル別の定着状況とクイズの記録</p>
+        <div class="card">
+          <div style="font-weight:800;">レベル別進捗</div>
+          <div id="lv-bars"></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <div style="font-weight:800;">クイズ実績</div>
+          <div class="stats3" style="margin-top:12px;">
+            <div class="stat" style="border:none; background:var(--surface2);"><div class="n" id="pg-sessions">0</div><div class="l">実施回数</div></div>
+            <div class="stat" style="border:none; background:var(--surface2);"><div class="n" id="pg-qs">0</div><div class="l">総問題数</div></div>
+            <div class="stat" style="border:none; background:var(--surface2);"><div class="n" id="pg-acc">–</div><div class="l">正答率</div></div>
+          </div>
+          <div style="font-weight:800; margin-top:18px;">履歴（新しい順）</div>
+          <div id="hist-list"></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <div style="font-weight:800;">データのリセット</div>
+          <p style="font-size:.88rem; color:var(--ink2); margin:8px 0 12px;">学習記録・SRSの状態・クイズ履歴をすべて消去します。この端末のブラウザ内に保存された記録だけが対象です。</p>
+          <button class="danger" id="btn-reset">すべての記録をリセット</button>
+          <div class="confirm-box" id="reset-confirm">
+            <p>本当にリセットしますか？ 元に戻せません。</p>
+            <div style="display:flex; gap:10px;">
+              <button class="btn-bad" id="btn-reset-yes" style="min-height:50px;">リセットする</button>
+              <button class="btn-ghost" id="btn-reset-no" style="flex:1;">キャンセル</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FLASHCARD OVERLAY -->
+    <div class="overlay" id="ov-flash">
+      <div class="ov-head">
+        <button class="x" data-close aria-label="閉じる">✕</button>
+        <span class="ttl" id="flash-title">フラッシュカード</span>
+        <span class="cnt" id="flash-cnt"></span>
+      </div>
+      <div class="prog"><i id="flash-prog" style="width:0%"></i></div>
+      <div class="ov-body" id="flash-body"></div>
+      <div class="ov-foot" id="flash-foot"></div>
+    </div>
+
+    <!-- QUIZ OVERLAY -->
+    <div class="overlay" id="ov-quiz">
+      <div class="ov-head">
+        <button class="x" data-close aria-label="閉じる">✕</button>
+        <span class="ttl">4択クイズ</span>
+        <span class="cnt" id="quiz-cnt"></span>
+      </div>
+      <div class="prog"><i id="quiz-prog" style="width:0%"></i></div>
+      <div class="ov-body" id="quiz-body"></div>
+      <div class="ov-foot" id="quiz-foot"></div>
+    </div>
+
+    <nav class="tabbar">
+      <button data-tab="home" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+        ホーム
+      </button>
+      <button data-tab="list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        単語リスト
+      </button>
+      <button data-tab="progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+        進捗
+      </button>
+    </nav>
+
+<script>
+"use strict";
+/* ============ 単語データ [英単語, 品詞, 意味, 例文, 例文和訳] ============ */
+const L600 = [
+["employee","名","従業員、社員","All employees must attend the safety training.","全従業員は安全研修に参加しなければなりません。"],
+["manager","名","管理職、マネージャー","The manager approved my vacation request.","マネージャーは私の休暇申請を承認しました。"],
+["department","名","部署、部門","She works in the marketing department.","彼女はマーケティング部で働いています。"],
+["company","名","会社","Our company was founded in 1998.","当社は1998年に設立されました。"],
+["office","名","事務所、オフィス","The office is located near the station.","事務所は駅の近くにあります。"],
+["meeting","名","会議","The meeting starts at ten in the morning.","会議は午前10時に始まります。"],
+["schedule","名","予定、スケジュール","Please check the schedule before booking.","予約する前にスケジュールを確認してください。"],
+["report","名","報告書、レポート","He submitted the report on Friday.","彼は金曜日に報告書を提出しました。"],
+["customer","名","顧客、客","The customer asked for a refund.","その顧客は返金を求めました。"],
+["client","名","依頼人、取引先","We met a new client yesterday.","私たちは昨日、新しい取引先と会いました。"],
+["product","名","製品、商品","The new product will be released next month.","新製品は来月発売されます。"],
+["service","名","サービス、業務","This hotel offers excellent service.","このホテルは素晴らしいサービスを提供しています。"],
+["price","名","価格、値段","The price includes tax.","価格には税金が含まれています。"],
+["order","名・動","注文；注文する","I placed an order online last night.","昨夜オンラインで注文しました。"],
+["delivery","名","配達、配送","Free delivery is available for orders over $50.","50ドル以上の注文は送料無料です。"],
+["payment","名","支払い","Payment is due by the end of the month.","支払い期限は月末です。"],
+["invoice","名","請求書","Please send us the invoice by email.","請求書をメールで送ってください。"],
+["contract","名","契約","They signed a contract with the supplier.","彼らは仕入先と契約を結びました。"],
+["agreement","名","合意、協定","Both sides reached an agreement.","双方は合意に達しました。"],
+["business","名","事業、ビジネス","He started his own business last year.","彼は昨年、自分の事業を始めました。"],
+["sales","名","売上、販売","Sales increased by ten percent this year.","売上は今年10パーセント増加しました。"],
+["marketing","名","マーケティング","The marketing team launched a new campaign.","マーケティングチームは新しいキャンペーンを開始しました。"],
+["advertising","名","広告（活動）","The company spends a lot on advertising.","その会社は広告に多額の費用をかけています。"],
+["budget","名","予算","We need to stay within the budget.","予算内に収める必要があります。"],
+["cost","名・動","費用；費用がかかる","The cost of the project was higher than expected.","プロジェクトの費用は予想より高かったです。"],
+["discount","名","割引","Members receive a ten percent discount.","会員は10パーセントの割引を受けられます。"],
+["available","形","利用できる、入手できる","Tickets are still available online.","チケットはまだオンラインで購入できます。"],
+["responsible","形","責任がある","She is responsible for the sales team.","彼女は営業チームの責任者です。"],
+["experience","名","経験","He has five years of experience in sales.","彼には営業の経験が5年あります。"],
+["position","名","職位、立場","She applied for a manager position.","彼女はマネージャーの職に応募しました。"],
+["apply","動","応募する、適用する","You can apply for the job online.","その仕事にはオンラインで応募できます。"],
+["application","名","応募、申請（書）","Please fill out the application form.","申込書に記入してください。"],
+["resume","名","履歴書","Please bring your resume to the interview.","面接に履歴書を持ってきてください。"],
+["interview","名","面接、インタビュー","The interview will be held on Monday.","面接は月曜日に行われます。"],
+["hire","動","雇う","The company plans to hire ten new staff members.","その会社は新たに10名を雇用する予定です。"],
+["salary","名","給料、給与","Her salary is paid monthly.","彼女の給料は毎月支払われます。"],
+["benefit","名","福利厚生、利益","The job offers many benefits.","その仕事には多くの福利厚生があります。"],
+["vacation","名","休暇","I'm taking a vacation next week.","来週休暇を取ります。"],
+["travel","動・名","旅行する；旅行","He travels abroad twice a year.","彼は年に2回海外旅行をします。"],
+["trip","名","旅行、出張","She went on a business trip to Osaka.","彼女は大阪へ出張に行きました。"],
+["hotel","名","ホテル","We stayed at a hotel near the airport.","私たちは空港近くのホテルに泊まりました。"],
+["reservation","名","予約","I made a reservation for two people.","2名で予約をしました。"],
+["flight","名","飛行機の便","My flight was delayed by two hours.","私の便は2時間遅れました。"],
+["airport","名","空港","Please arrive at the airport two hours early.","2時間前に空港に到着してください。"],
+["ticket","名","チケット、切符","I bought a ticket for the concert.","コンサートのチケットを買いました。"],
+["luggage","名","荷物、手荷物","Please keep your luggage with you.","荷物は手元に置いてください。"],
+["restaurant","名","レストラン","The restaurant is famous for its pasta.","そのレストランはパスタで有名です。"],
+["menu","名","メニュー","Could I see the menu, please?","メニューを見せていただけますか。"],
+["bill","名","請求書、勘定","Could we have the bill, please?","お勘定をお願いできますか。"],
+["appointment","名","約束、予約（面会）","I have an appointment with the dentist at three.","3時に歯科医の予約があります。"],
+["conference","名","会議、学会","The conference will be held in Tokyo.","会議は東京で開催されます。"],
+["presentation","名","プレゼンテーション","She gave a presentation about the new plan.","彼女は新しい計画についてプレゼンをしました。"],
+["project","名","プロジェクト、計画","The project will finish in March.","プロジェクトは3月に終わります。"],
+["deadline","名","締め切り","The deadline for applications is Friday.","応募の締め切りは金曜日です。"],
+["document","名","書類、文書","Please read the document carefully.","書類を注意深く読んでください。"],
+["copy","名・動","写し；コピーする","Could you make a copy of this file?","このファイルのコピーを作ってもらえますか。"],
+["file","名","ファイル、書類","Save the file on your computer.","ファイルをコンピューターに保存してください。"],
+["computer","名","コンピューター","My computer is very slow today.","私のコンピューターは今日とても遅いです。"],
+["website","名","ウェブサイト","You can find more details on our website.","詳細は当社のウェブサイトで確認できます。"],
+["online","形・副","オンラインの；オンラインで","You can book tickets online.","チケットはオンラインで予約できます。"],
+["information","名","情報","For more information, please contact us.","詳細についてはお問い合わせください。"],
+["question","名","質問","Does anyone have a question?","どなたか質問はありますか。"],
+["answer","名・動","答え；答える","Please answer the phone.","電話に出てください。"],
+["problem","名","問題","We need to solve this problem quickly.","この問題を早く解決する必要があります。"],
+["solution","名","解決策","They found a solution to the problem.","彼らは問題の解決策を見つけました。"],
+["reason","名","理由","What is the reason for the delay?","遅延の理由は何ですか。"],
+["result","名","結果","The results will be announced tomorrow.","結果は明日発表されます。"],
+["change","名・動","変化；変える","We need to change the meeting time.","会議の時間を変更する必要があります。"],
+["increase","動・名","増える；増加","Sales increased last month.","売上は先月増加しました。"],
+["decrease","動・名","減る；減少","The number of visitors decreased this year.","訪問者数は今年減少しました。"],
+["improve","動","改善する、向上させる","We want to improve our service.","サービスを改善したいと考えています。"],
+["develop","動","開発する、発展させる","The team is developing a new app.","チームは新しいアプリを開発しています。"],
+["provide","動","提供する","The hotel provides free breakfast.","そのホテルは無料の朝食を提供しています。"],
+["offer","動・名","提供する；申し出","They offered me a better position.","彼らは私により良い職位を提示しました。"],
+["receive","動","受け取る","I received your email this morning.","今朝あなたのメールを受け取りました。"],
+["send","動","送る","Please send me the file by Friday.","金曜日までにファイルを送ってください。"],
+["require","動","必要とする、求める","This job requires experience.","この仕事には経験が必要です。"],
+["include","動","含む、含める","The price includes breakfast.","価格には朝食が含まれています。"],
+["allow","動","許可する、許す","Smoking is not allowed in the building.","建物内では喫煙は許可されていません。"],
+["decide","動","決める、決定する","We decided to hire two more staff.","私たちはあと2名雇うことを決めました。"],
+["suggest","動","提案する","He suggested a new plan.","彼は新しい計画を提案しました。"],
+["recommend","動","勧める、推薦する","I recommend this restaurant.","このレストランをお勧めします。"],
+["announce","動","発表する","The company announced a new product.","その会社は新製品を発表しました。"],
+["inform","動","知らせる","Please inform us of any changes.","変更があればお知らせください。"],
+["confirm","動","確認する","Please confirm your reservation.","予約を確認してください。"],
+["prepare","動","準備する","She prepared a report for the meeting.","彼女は会議のために報告書を準備しました。"],
+["complete","動・形","完了する；完全な","Please complete the form.","フォームに記入を完了してください。"],
+["attend","動","出席する","Over 100 people attended the event.","100人以上がそのイベントに出席しました。"],
+["participate","動","参加する","Many staff members participated in the training.","多くの社員が研修に参加しました。"],
+["visit","動・名","訪れる；訪問","We visited the factory last week.","私たちは先週工場を訪れました。"],
+["contact","動・名","連絡する；連絡","Please contact me if you have questions.","質問があれば私に連絡してください。"],
+["address","名","住所、宛先","Please write your address here.","ここに住所を書いてください。"],
+["account","名","口座、勘定","I opened a bank account yesterday.","昨日銀行口座を開設しました。"],
+["cash","名","現金","Do you accept cash?","現金は使えますか。"],
+["form","名","用紙、書式","Please fill in this form.","この用紙に記入してください。"],
+["sign","動・名","署名する；標識","Please sign the contract.","契約書に署名してください。"],
+["signature","名","署名","Your signature is required here.","ここに署名が必要です。"],
+["date","名","日付、日時","What is today's date?","今日の日付は何ですか。"],
+["recently","副","最近","He recently changed jobs.","彼は最近転職しました。"],
+["usually","副","たいてい、普段は","I usually take the train to work.","普段は電車で通勤しています。"],
+["early","形・副","早い；早く","Please arrive early tomorrow.","明日は早く来てください。"],
+["equipment","名","設備、機器","The office needs new equipment.","オフィスには新しい設備が必要です。"],
+["machine","名","機械","This machine is easy to use.","この機械は使いやすいです。"],
+["factory","名","工場","The factory produces car parts.","その工場は自動車部品を生産しています。"],
+["store","名","店、小売店","The store opens at nine.","その店は9時に開店します。"],
+["branch","名","支店、支社","Our company has a branch in Nagoya.","当社には名古屋に支店があります。"],
+["headquarters","名","本社","The headquarters is in Tokyo.","本社は東京にあります。"],
+["staff","名","職員、スタッフ","All staff must wear a uniform.","全スタッフは制服を着用しなければなりません。"],
+["team","名","チーム","Our team won the award.","私たちのチームが賞を受賞しました。"],
+["member","名","会員、メンバー","She is a member of the sales team.","彼女は営業チームのメンバーです。"],
+["guest","名","客、ゲスト","The hotel can hold up to 200 guests.","そのホテルは最大200名の客を収容できます。"],
+["visitor","名","訪問者、来客","Visitors must register at the front desk.","来客は受付で登録しなければなりません。"],
+["owner","名","所有者、経営者","The owner of the restaurant greeted us.","レストランの経営者が私たちを迎えてくれました。"],
+["training","名","研修、訓練","New staff receive two weeks of training.","新入社員は2週間の研修を受けます。"],
+["career","名","経歴、職業人生","She has a successful career in finance.","彼女は金融業界で成功した経歴を持っています。"],
+["skill","名","技能、スキル","Good communication skills are important.","優れたコミュニケーション能力は重要です。"],
+["knowledge","名","知識","He has a good knowledge of computers.","彼はコンピューターについて優れた知識を持っています。"],
+["language","名","言語、言葉","English is the main language of the meeting.","英語が会議の主要言語です。"],
+["education","名","教育","She works in education.","彼女は教育の仕事をしています。"],
+["course","名","講座、課程","I took a business English course.","ビジネス英語の講座を受講しました。"],
+["class","名","授業、クラス","The class begins at nine.","授業は9時に始まります。"],
+["lesson","名","レッスン、課","Each lesson takes about an hour.","各レッスンは約1時間かかります。"],
+["event","名","行事、イベント","The event was a great success.","そのイベントは大成功でした。"],
+["party","名","パーティー","We held a party for her birthday.","彼女の誕生日のためにパーティーを開きました。"],
+["tripod","名","三脚","He set up a tripod for the camera.","彼はカメラ用の三脚を設置しました。"],
+["lunch","名","昼食","Let's have lunch together tomorrow.","明日一緒に昼食を食べましょう。"],
+["dinner","名","夕食","We had dinner at a French restaurant.","私たちはフランス料理のレストランで夕食を食べました。"],
+["breakfast","名","朝食","Breakfast is served from seven.","朝食は7時から提供されます。"],
+["coffee","名","コーヒー","Would you like a cup of coffee?","コーヒーを一杯いかがですか。"],
+["seat","名","座席、席","Please take your seat.","席にお座りください。"],
+["room","名","部屋","The meeting room is on the third floor.","会議室は3階にあります。"],
+["floor","名","階、床","Our office is on the fifth floor.","私たちのオフィスは5階にあります。"],
+["building","名","建物、ビル","The building was built in 1990.","その建物は1990年に建てられました。"],
+["elevator","名","エレベーター","Please use the elevator on the left.","左側のエレベーターをご利用ください。"],
+["entrance","名","入り口","Meet me at the entrance of the station.","駅の入り口で会いましょう。"],
+["parking","名","駐車場、駐車","Free parking is available for guests.","宿泊客は無料駐車場を利用できます。"],
+["station","名","駅","The station is a five-minute walk from here.","駅はここから徒歩5分です。"],
+["train","名","電車、列車","The train leaves at eight.","電車は8時に出発します。"],
+["bus","名","バス","Take the bus to the airport.","空港行きのバスに乗ってください。"],
+["traffic","名","交通、交通量","Traffic is heavy in the morning.","朝は交通量が多いです。"],
+["map","名","地図","Could you show me the way on the map?","地図で道を教えていただけますか。"],
+["guide","名・動","案内人；案内する","The guide showed us around the museum.","案内人が博物館を案内してくれました。"],
+["tour","名","ツアー、見学旅行","We joined a city tour.","市内ツアーに参加しました。"],
+["ticket office","名","切符売り場","Buy your ticket at the ticket office.","切符は切符売り場で買ってください。"],
+["passenger","名","乗客","Passengers should board the train now.","乗客は今すぐ電車に乗ってください。"],
+["driver","名","運転手","The driver stopped at the red light.","運転手は赤信号で止まりました。"],
+["vehicle","名","車両、乗り物","All vehicles must stop here.","すべての車両はここで停止しなければなりません。"],
+["road","名","道路、道","This road leads to the airport.","この道は空港に通じています。"],
+["bridge","名","橋","The bridge is over 100 years old.","その橋は100年以上前に造られました。"],
+["city","名","都市、市","Tokyo is the largest city in Japan.","東京は日本最大の都市です。"],
+["country","名","国、田舎","He has visited many countries.","彼は多くの国を訪れました。"],
+["area","名","地域、区域","This area is famous for wine.","この地域はワインで有名です。"],
+["place","名","場所、ところ","This is a good place for a picnic.","ここはピクニックに良い場所です。"],
+["park","名","公園","We walked in the park after lunch.","昼食後、公園を散歩しました。"],
+["museum","名","博物館、美術館","The museum is closed on Mondays.","その博物館は月曜日が休館です。"],
+["library","名","図書館","I borrowed a book from the library.","図書館から本を借りました。"],
+["hospital","名","病院","He was taken to the hospital.","彼は病院に運ばれました。"],
+["school","名","学校","The school is near my house.","学校は私の家の近くにあります。"],
+["market","名","市場","The farmers sell vegetables at the market.","農家は市場で野菜を売っています。"],
+["shop","名・動","店；買い物をする","The shop sells local products.","その店は地元の製品を売っています。"],
+["item","名","品目、項目","Each item costs five dollars.","各品目は5ドルです。"],
+["size","名","サイズ、大きさ","Do you have this shirt in a larger size?","このシャツのもっと大きいサイズはありますか。"],
+["color","名","色","What color is your car?","あなたの車は何色ですか。"],
+["design","名・動","デザイン；設計する","The design of the building is modern.","建物のデザインはモダンです。"],
+["quality","名","品質、質","Our products are known for their quality.","当社の製品は品質で知られています。"],
+["quantity","名","量、数量","Please check the quantity before ordering.","注文前に数量を確認してください。"],
+["weight","名","重量、重さ","The weight limit is 20 kilograms.","重量制限は20キログラムです。"],
+["material","名","素材、材料","This bag is made of strong material.","このバッグは丈夫な素材でできています。"],
+["paper","名","紙、書類","Please print it on A4 paper.","A4用紙に印刷してください。"],
+["book","名・動","本；予約する","I booked a flight to Seoul.","ソウル行きの飛行機を予約しました。"],
+["magazine","名","雑誌","She writes for a travel magazine.","彼女は旅行雑誌に寄稿しています。"],
+["newspaper","名","新聞","He reads the newspaper every morning.","彼は毎朝新聞を読みます。"],
+["article","名","記事、条項","I read an interesting article online.","オンラインで興味深い記事を読みました。"],
+["photo","名","写真","He took a photo of the building.","彼は建物の写真を撮りました。"],
+["picture","名","絵、写真","The picture on the wall is beautiful.","壁の絵は美しいです。"],
+["movie","名","映画","We watched a movie last night.","昨夜映画を見ました。"],
+["music","名","音楽","Music is played during lunch.","昼食中は音楽が流れています。"],
+["weather","名","天気","The weather is nice today.","今日は天気が良いです。"],
+["season","名","季節","Spring is my favorite season.","春は私の好きな季節です。"],
+["temperature","名","気温、温度","The temperature dropped last night.","昨夜気温が下がりました。"],
+["rain","名・動","雨；雨が降る","It will rain tomorrow.","明日は雨が降るでしょう。"],
+["health","名","健康","Exercise is good for your health.","運動は健康に良いです。"],
+["doctor","名","医師","You should see a doctor.","医師の診察を受けるべきです。"],
+["medicine","名","薬、医学","Take this medicine after meals.","この薬を食後に服用してください。"],
+["food","名","食べ物、食品","Japanese food is popular worldwide.","日本食は世界中で人気です。"],
+["fruit","名","果物","Fresh fruit is sold at the market.","新鮮な果物が市場で売られています。"],
+["vegetable","名","野菜","Eat more vegetables.","もっと野菜を食べなさい。"],
+["water","名","水","Please drink more water.","もっと水を飲んでください。"],
+["money","名","お金","I need to save money for the trip.","旅行のためにお金を貯める必要があります。"],
+["bank","名","銀行","The bank opens at nine.","銀行は9時に開きます。"],
+["store manager","名","店長","The store manager helped the customer.","店長がその客を手伝いました。"],
+["assistant","名","助手、店員","Her assistant answered the phone.","彼女の助手が電話に出ました。"],
+["secretary","名","秘書","The secretary scheduled the meeting.","秘書が会議の予定を組みました。"],
+["engineer","名","技術者、エンジニア","He works as an engineer.","彼はエンジニアとして働いています。"],
+["designer","名","デザイナー","The designer created a new logo.","デザイナーが新しいロゴを作成しました。"],
+["writer","名","作家、著者","The writer published a new book.","その作家は新刊を出版しました。"],
+["teacher","名","教師","The teacher explained the rule clearly.","教師はルールを明確に説明しました。"],
+["student","名","学生、生徒","The students asked many questions.","学生たちは多くの質問をしました。"],
+["worker","名","労働者、作業員","Workers are building a new bridge.","作業員たちが新しい橋を建設しています。"],
+["farmer","名","農家","Farmers grow rice in this area.","この地域では農家が米を栽培しています。"],
+["cook","名・動","料理人；料理する","The cook prepared a special dish.","料理人が特別な一品を用意しました。"],
+["guard","名","警備員、警備","A guard stands at the entrance.","入り口に警備員が立っています。"],
+["cleaner","名","清掃員、清掃業者","The cleaner comes every morning.","清掃員は毎朝来ます。"],
+["begin","動","始める、始まる","The movie begins at seven.","映画は7時に始まります。"],
+["finish","動","終える、終わる","Please finish the report by noon.","正午までに報告書を仕上げてください。"],
+["start","動・名","始める；開始","Let's start the meeting now.","今すぐ会議を始めましょう。"],
+["stop","動","止める、止まる","The bus stopped suddenly.","バスが突然止まりました。"],
+["wait","動","待つ","Please wait here for a moment.","ここで少し待ってください。"],
+["arrive","動","到着する","The train arrives at noon.","電車は正午に到着します。"],
+["leave","動","去る、出発する","The flight leaves at six.","飛行機は6時に出発します。"],
+["return","動","戻る、返却する","Please return the book by Friday.","金曜日までに本を返却してください。"],
+["enter","動","入る、入力する","Please enter your password.","パスワードを入力してください。"],
+["open","動・形","開ける；開いている","Please open the window.","窓を開けてください。"],
+["close","動・形","閉める；近い","The store closes at eight.","店は8時に閉まります。"],
+["buy","動","買う","I bought a new phone yesterday.","昨日新しい電話を買いました。"],
+["sell","動","売る","They sell fresh fish at the market.","彼らは市場で新鮮な魚を売っています。"],
+["pay","動","支払う","I'll pay by credit card.","クレジットカードで支払います。"],
+["spend","動","（金・時間）を費やす","He spends a lot of time reading.","彼は読書に多くの時間を費やしています。"],
+["save","動","節約する、保存する","Save the file before closing it.","閉じる前にファイルを保存してください。"],
+["bring","動","持ってくる","Please bring your ID card.","身分証を持ってきてください。"],
+["take","動","取る、持っていく、（時間）かかる","It takes ten minutes to the station.","駅まで10分かかります。"],
+["give","動","与える、渡す","Please give me your business card.","名刺をください。"],
+["show","動・名","見せる；ショー","Let me show you the new office.","新しいオフィスをお見せしましょう。"],
+["tell","動","伝える、話す","Please tell me your name.","名前を教えてください。"],
+["ask","動","尋ねる、頼む","Don't hesitate to ask questions.","遠慮なく質問してください。"],
+["speak","動","話す","She speaks three languages.","彼女は3か国語を話します。"],
+["talk","動・名","話す；会話","We talked about the new plan.","新しい計画について話しました。"],
+["listen","動","聞く、耳を傾ける","Please listen carefully.","注意して聞いてください。"],
+["watch","動","（注意して）見る","We watched the presentation online.","プレゼンをオンラインで見ました。"],
+["look","動","見る、〜に見える","Please look at the screen.","画面を見てください。"],
+["read","動","読む","I read the report this morning.","今朝報告書を読みました。"],
+["write","動","書く","Please write your name here.","ここに名前を書いてください。"],
+["call","動・名","電話する；電話","I'll call you tomorrow morning.","明日の朝電話します。"],
+["meet","動","会う、会議する","Let's meet at the station at nine.","9時に駅で会いましょう。"],
+["help","動・名","手伝う；助け","Can you help me with this?","これを手伝ってもらえますか。"],
+["work","動・名","働く；仕事","She works from home on Fridays.","彼女は金曜日に在宅勤務です。"],
+["play","動・名","遊ぶ、演奏する；劇","Children are playing in the park.","子どもたちが公園で遊んでいます。"],
+["move","動・名","動く、引っ越す；移動","They moved to a new office last month.","彼らは先月新しいオフィスに移りました。"],
+["live","動","住む、生きる","He lives near the station.","彼は駅の近くに住んでいます。"],
+["stay","動・名","滞在する；滞在","We stayed at a hotel for two nights.","2泊ホテルに滞在しました。"],
+["drive","動","運転する","He drives to work every day.","彼は毎日車で通勤しています。"],
+["walk","動・名","歩く；散歩","It is a ten-minute walk from here.","ここから徒歩10分です。"],
+["run","動","走る、経営する","She runs a small company.","彼女は小さな会社を経営しています。"],
+["sit","動","座る","Please sit down.","お座りください。"],
+["stand","動","立つ","People were standing in line.","人々が行列に並んで立っていました。"],
+["eat","動","食べる","We ate lunch at noon.","正午に昼食を食べました。"],
+["drink","動・名","飲む；飲み物","Would you like something to drink?","何か飲み物はいかがですか。"],
+["sleep","動・名","眠る；睡眠","I need more sleep.","もっと睡眠が必要です。"],
+["wake","動","目覚める、起こす","I wake up at six every day.","毎日6時に目覚めます。"],
+["wear","動","着る、身につける","Staff must wear a name tag.","スタッフは名札を着用しなければなりません。"],
+["put","動","置く、付ける","Please put the box here.","箱をここに置いてください。"],
+["get","動","得る、〜になる","I got a new job last month.","先月新しい仕事に就きました。"],
+["become","動","〜になる","She became a manager last year.","彼女は昨年マネージャーになりました。"],
+["keep","動","保つ、保管する","Please keep this document safe.","この書類は安全に保管してください。"],
+["hold","動","持つ、開催する","The event will be held in June.","イベントは6月に開催されます。"],
+["find","動","見つける","I can't find my keys.","鍵が見つかりません。"],
+["lose","動","失う、負ける","Be careful not to lose your ticket.","チケットをなくさないように注意してください。"],
+["win","動","勝つ、受賞する","Our team won the game.","私たちのチームが試合に勝ちました。"],
+["learn","動","学ぶ、覚える","I'm learning Spanish.","スペイン語を学んでいます。"],
+["teach","動","教える","She teaches English at a school.","彼女は学校で英語を教えています。"],
+["understand","動","理解する","Do you understand the instructions?","指示を理解しましたか。"],
+["know","動","知っている","Do you know his phone number?","彼の電話番号を知っていますか。"],
+["think","動","考える、思う","I think it's a good idea.","良いアイデアだと思います。"],
+["believe","動","信じる","I believe the plan will succeed.","その計画は成功すると信じています。"],
+["hope","動","望む、期待する","I hope you enjoy your stay.","滞在を楽しんでいただけることを願っています。"],
+["want","動","欲しい、したい","I want to confirm my reservation.","予約を確認したいです。"],
+["need","動","必要とする","We need more staff for the event.","イベントにはもっとスタッフが必要です。"],
+["like","動・前","好む；〜のような","I like this design.","このデザインが好きです。"],
+["enjoy","動","楽しむ","Enjoy your meal.","お食事をお楽しみください。"],
+["prefer","動","〜の方を好む","I prefer tea to coffee.","コーヒーより紅茶が好きです。"],
+["try","動","試す、努力する","Please try the new menu.","新しいメニューをお試しください。"],
+["plan","名・動","計画；計画する","We have a plan for the project.","プロジェクトの計画があります。"],
+["choose","動","選ぶ","Please choose one of these options.","これらの選択肢から1つ選んでください。"],
+["check","動・名","確認する；小切手","Please check your email.","メールを確認してください。"],
+["use","動・名","使う；使用","You can use this machine for free.","この機械は無料で使えます。"],
+["make","動","作る、〜させる","They make cars in this factory.","この工場では車を製造しています。"],
+["let","動","〜させる、許可する","Let me help you.","お手伝いさせてください。"],
+["good","形","良い","This is a good place to work.","ここは働くのに良い場所です。"],
+["new","形","新しい","We bought a new printer.","新しいプリンターを買いました。"],
+["first","形・副","最初の；初めて","This is my first trip abroad.","これが初めての海外旅行です。"],
+["last","形・動","最後の；続く","The meeting lasted two hours.","会議は2時間続きました。"],
+["long","形","長い","It's a long way to the airport.","空港まで遠い道のりです。"],
+["great","形","素晴らしい、大きな","That's a great idea.","それは素晴らしいアイデアです。"],
+["little","形","小さい、少ない","There is little time left.","残り時間がほとんどありません。"],
+["own","形・動","自分の；所有する","He has his own company.","彼は自分の会社を持っています。"],
+["other","形・代","他の；他のもの","Please ask other members.","他のメンバーに聞いてください。"],
+["old","形","古い、年をとった","The building is very old.","その建物はとても古いです。"],
+["right","形・名","正しい；権利","You are right.","あなたの言う通りです。"],
+["big","形","大きい","They live in a big house.","彼らは大きな家に住んでいます。"],
+["high","形","高い","Prices are high in this area.","この地域は物価が高いです。"],
+["different","形","異なる、違う","We have different opinions.","私たちは意見が異なります。"],
+["small","形","小さい","She runs a small business.","彼女は小さな事業を営んでいます。"],
+["large","形","大きい、広い","The room is large enough for 50 people.","その部屋は50人入れる広さです。"],
+["next","形・副","次の；次に","The next train leaves at noon.","次の電車は正午に出発します。"],
+["early-bird","名","早起きの人、早期申込者","Early-bird tickets are cheaper.","早期申込チケットは安くなっています。"],
+["public","形・名","公共の；公衆","The park is open to the public.","その公園は一般に開放されています。"],
+["bad","形","悪い","The weather was bad yesterday.","昨日は天気が悪かったです。"],
+["same","形・代","同じ；同じもの","We work for the same company.","私たちは同じ会社で働いています。"],
+["able","形","〜できる","She is able to speak French.","彼女はフランス語を話すことができます。"],
+["free","形","無料の、自由な","Breakfast is free for guests.","宿泊客は朝食が無料です。"],
+["busy","形","忙しい","I'm busy this week.","今週は忙しいです。"],
+["full","形","いっぱいの、満員の","The hotel is fully booked.","ホテルは満室です。"],
+["easy","形","簡単な、容易な","This machine is easy to use.","この機械は使いやすいです。"],
+["hard","形・副","難しい；一生懸命","It's hard to find good staff.","良い人材を見つけるのは難しいです。"],
+["important","形","重要な","This is an important meeting.","これは重要な会議です。"],
+["careful","形","注意深い","Please be careful with the glass.","ガラスに注意してください。"],
+["happy","形","幸せな、嬉しい","I'm happy to help you.","お手伝いできて嬉しいです。"],
+["ready","形","準備ができている","Dinner is ready.","夕食の準備ができました。"],
+["clear","形・動","明確な；片付ける","Please give me a clear answer.","明確な答えをください。"],
+["sure","形","確かな、きっと","Are you sure about the date?","日付は確かですか。"],
+["sorry","形","申し訳ない、残念な","I'm sorry for the delay.","遅れて申し訳ありません。"],
+["quick","形","速い、素早い","Please give me a quick reply.","素早い返信をお願いします。"],
+["slow","形","遅い","The service was slow today.","今日はサービスが遅かったです。"],
+["hot","形","暑い、熱い","The soup is still hot.","スープはまだ熱いです。"],
+["cold","形・名","冷たい；風邪","I caught a cold last week.","先週風邪を引きました。"],
+["young","形","若い","She is a young manager.","彼女は若いマネージャーです。"],
+["strong","形","強い、丈夫な","This box is strong enough.","この箱は十分に丈夫です。"],
+["weak","形","弱い","The signal is weak here.","ここは電波が弱いです。"],
+["safe","形","安全な","Keep your money in a safe place.","お金は安全な場所に保管してください。"],
+["clean","形・動","清潔な；掃除する","The room was clean and quiet.","部屋は清潔で静かでした。"],
+["cheap","形","安い","This hotel is cheap but comfortable.","このホテルは安いが快適です。"],
+["expensive","形","高価な","That restaurant is too expensive.","そのレストランは高すぎます。"],
+["local","形・名","地元の；地元の人","Try the local food.","地元の料理を試してみてください。"],
+["popular","形","人気のある","This product is popular with young people.","この製品は若者に人気があります。"],
+["famous","形","有名な","The city is famous for its castle.","その市は城で有名です。"],
+["baggage","名","手荷物、旅行かばん","Please collect your baggage on the first floor.","手荷物は1階で受け取ってください。"],
+["cafeteria","名","社員食堂、カフェテリア","The cafeteria is open until two.","社員食堂は2時まで営業しています。"],
+["keyboard","名","キーボード","This keyboard is easy to type on.","このキーボードは打ちやすいです。"],
+["printer","名","プリンター、印刷業者","The printer is out of paper.","プリンターの用紙が切れています。"],
+["screen","名","画面、スクリーン","Please look at the screen.","画面を見てください。"],
+["password","名","パスワード","Enter your password to log in.","ログインするにはパスワードを入力してください。"],
+["charger","名","充電器","I forgot my phone charger at home.","携帯の充電器を家に忘れました。"],
+["umbrella","名","傘","Take an umbrella with you today.","今日は傘を持っていきなさい。"],
+["wallet","名","財布","He left his wallet on the desk.","彼は財布を机の上に置き忘れました。"],
+];
+const L730 = [
+["announcement","名","発表、お知らせ","The announcement was made at the meeting.","その発表は会議で行われました。"],
+["approval","名","承認、賛成","The plan needs the manager's approval.","その計画にはマネージャーの承認が必要です。"],
+["approve","動","承認する","The committee approved the budget.","委員会は予算を承認しました。"],
+["arrangement","名","手配、準備","Travel arrangements have been made.","旅行の手配は完了しました。"],
+["arrange","動","手配する、調整する","I'll arrange a meeting for next week.","来週の会議を手配します。"],
+["candidate","名","候補者","She is the best candidate for the job.","彼女はその職の最有力候補者です。"],
+["committee","名","委員会","The committee will decide tomorrow.","委員会は明日決定します。"],
+["competition","名","競争、競技会","Competition in the market is strong.","市場の競争は激しいです。"],
+["competitor","名","競合他社、競争相手","Our main competitor lowered its prices.","主な競合他社は価格を引き下げました。"],
+["condition","名","状態、条件","The car is in good condition.","その車は状態が良いです。"],
+["consider","動","検討する、考慮する","We will consider your proposal.","あなたの提案を検討します。"],
+["consumer","名","消費者","Consumer spending rose last month.","消費者支出は先月増加しました。"],
+["convenient","形","便利な","The hotel is in a convenient location.","そのホテルは便利な場所にあります。"],
+["description","名","説明、記述","Please read the job description.","職務内容の説明を読んでください。"],
+["distribute","動","配布する、流通させる","We distribute products across the country.","私たちは全国に製品を流通させています。"],
+["economy","名","経済、景気","The economy is growing slowly.","経済は緩やかに成長しています。"],
+["effective","形","効果的な、有効な","This is an effective way to reduce costs.","これはコストを削減する効果的な方法です。"],
+["efficient","形","効率的な、能率のよい","We need a more efficient system.","もっと効率的なシステムが必要です。"],
+["effort","名","努力","The team made a great effort.","チームは大いに努力しました。"],
+["electronic","形","電子の","Electronic devices are not allowed here.","ここでは電子機器は許可されていません。"],
+["emergency","名","緊急事態","In case of emergency, call this number.","緊急の場合はこの番号に電話してください。"],
+["emphasize","動","強調する","He emphasized the importance of safety.","彼は安全の重要性を強調しました。"],
+["encourage","動","励ます、奨励する","We encourage staff to take training.","私たちは社員に研修を受けるよう奨励しています。"],
+["engineering","名","工学、エンジニアリング","She studied engineering at university.","彼女は大学で工学を学びました。"],
+["entertainment","名","娯楽、エンターテインメント","The hotel offers various entertainment.","そのホテルは様々な娯楽を提供しています。"],
+["environment","名","環境","We must protect the environment.","私たちは環境を守らなければなりません。"],
+["estimate","名・動","見積もり；見積もる","Please give me an estimate for the repair.","修理の見積もりをください。"],
+["evaluate","動","評価する","We evaluate staff twice a year.","私たちは年に2回社員を評価します。"],
+["evidence","名","証拠","There is no evidence of damage.","損傷の証拠はありません。"],
+["exhibition","名","展示会、展覧会","The exhibition attracted many visitors.","展示会には多くの来場者が集まりました。"],
+["expand","動","拡大する、拡張する","The company plans to expand overseas.","その会社は海外展開を計画しています。"],
+["expect","動","期待する、予想する","We expect sales to grow this year.","今年の売上増加を予想しています。"],
+["expense","名","費用、経費","Travel expenses will be covered by the company.","出張費は会社が負担します。"],
+["export","名・動","輸出；輸出する","Exports to Asia increased.","アジアへの輸出が増加しました。"],
+["facility","名","施設、設備","The facility has a large parking lot.","その施設には大きな駐車場があります。"],
+["feature","名・動","特徴；特集する","The new phone has many features.","新しい電話には多くの機能があります。"],
+["financial","形","財務の、金融の","The company is in a strong financial position.","その会社は財務状態が良好です。"],
+["flexible","形","柔軟な、融通のきく","Our schedule is flexible.","私たちのスケジュールは柔軟です。"],
+["forecast","名・動","予測；予測する","The weather forecast says it will rain.","天気予報では雨になるそうです。"],
+["former","形","以前の、元の","He is a former manager of the company.","彼はその会社の元マネージャーです。"],
+["frequently","副","頻繁に","He frequently travels abroad.","彼は頻繁に海外へ行きます。"],
+["function","名・動","機能；機能する","The machine has many functions.","その機械には多くの機能があります。"],
+["fund","名・動","資金；資金を提供する","The project is funded by the city.","そのプロジェクトは市が資金を提供しています。"],
+["government","名","政府","The government announced new rules.","政府は新しい規則を発表しました。"],
+["growth","名","成長、増加","The company achieved steady growth.","その会社は着実な成長を遂げました。"],
+["guarantee","名・動","保証；保証する","The product comes with a two-year guarantee.","その製品には2年間の保証が付いています。"],
+["guideline","名","指針、ガイドライン","Please follow the guidelines.","ガイドラインに従ってください。"],
+["handle","動","扱う、対処する","She handles customer complaints.","彼女は顧客の苦情に対応しています。"],
+["immediately","副","直ちに、すぐに","Please contact us immediately.","直ちにご連絡ください。"],
+["import","名・動","輸入；輸入する","Imports of oil fell last year.","石油の輸入は昨年減少しました。"],
+["impression","名","印象","He made a good impression at the interview.","彼は面接で良い印象を与えました。"],
+["industry","名","産業、業界","The travel industry is growing.","旅行業界は成長しています。"],
+["influence","名・動","影響；影響を与える","Weather influences crop prices.","天気が農作物の価格に影響します。"],
+["inspection","名","検査、点検","The building passed the inspection.","建物は検査に合格しました。"],
+["install","動","設置する、インストールする","They installed new software.","彼らは新しいソフトウェアを導入しました。"],
+["instruction","名","指示、説明（書）","Follow the instructions carefully.","説明書に注意深く従ってください。"],
+["insurance","名","保険","Travel insurance is included in the price.","旅行保険が価格に含まれています。"],
+["introduce","動","紹介する、導入する","Let me introduce our new product.","新製品をご紹介します。"],
+["invest","動","投資する","He invested in real estate.","彼は不動産に投資しました。"],
+["investment","名","投資","The investment brought good returns.","その投資は良い利益をもたらしました。"],
+["labor","名","労働、労働力","Labor costs are rising.","人件費が上昇しています。"],
+["launch","動・名","発売する、開始する；発売","The company will launch a new service.","その会社は新しいサービスを開始します。"],
+["lecture","名","講義、講演","The professor gave a lecture on economics.","教授が経済学の講演を行いました。"],
+["legal","形","法律の、合法の","We need legal advice.","法的助言が必要です。"],
+["license","名","免許、ライセンス","You need a license to drive here.","ここで運転するには免許が必要です。"],
+["likely","形・副","〜しそうな；おそらく","Sales are likely to increase.","売上は増加しそうです。"],
+["limit","名・動","制限；制限する","There is a limit of two tickets per person.","チケットは1人2枚までという制限があります。"],
+["loan","名","融資、ローン","He took out a loan to buy a house.","彼は家を買うためにローンを組みました。"],
+["location","名","場所、所在地","The location of the new store is ideal.","新店舗の立地は理想的です。"],
+["maintenance","名","維持、保守点検","Regular maintenance is important.","定期的な保守点検が重要です。"],
+["manufacture","動","製造する","The company manufactures electronics.","その会社は電子機器を製造しています。"],
+["manufacturer","名","製造業者、メーカー","The manufacturer recalled the product.","メーカーはその製品を回収しました。"],
+["measure","名・動","対策；測定する","We must take measures to reduce costs.","コスト削減の対策を講じなければなりません。"],
+["media","名","メディア、報道機関","The event was covered by the media.","そのイベントはメディアで報道されました。"],
+["merchandise","名","商品、在庫品","The store sells a wide range of merchandise.","その店は幅広い商品を扱っています。"],
+["method","名","方法、方式","This is the fastest method.","これが最も速い方法です。"],
+["modern","形","現代の、近代的な","The office has a modern design.","オフィスはモダンなデザインです。"],
+["negotiate","動","交渉する","They negotiated a better price.","彼らはより良い価格を交渉しました。"],
+["neighborhood","名","近所、地域","The hotel is in a quiet neighborhood.","ホテルは静かな地域にあります。"],
+["network","名","ネットワーク、網","The company has a network of stores.","その会社は店舗網を持っています。"],
+["notice","名・動","通知；気づく","Please give us two weeks' notice.","2週間前に通知してください。"],
+["objective","名","目標、目的","Our objective is to increase sales.","私たちの目標は売上を増やすことです。"],
+["obtain","動","得る、入手する","You can obtain a copy at the office.","コピーはオフィスで入手できます。"],
+["obviously","副","明らかに","He was obviously tired.","彼は明らかに疲れていました。"],
+["occasionally","副","時々、たまに","We occasionally work on weekends.","私たちは時々週末に働きます。"],
+["operate","動","運営する、操作する","She operates the machine carefully.","彼女は機械を慎重に操作します。"],
+["opportunity","名","機会、チャンス","This is a good opportunity to learn.","これは学ぶ良い機会です。"],
+["option","名","選択肢、オプション","You have the option to cancel.","キャンセルする選択肢があります。"],
+["organization","名","組織、団体","The organization helps local farmers.","その団体は地元の農家を支援しています。"],
+["original","形","元の、独創的な","Keep the original document.","元の書類を保管してください。"],
+["overseas","副・形","海外へ；海外の","The company is expanding overseas.","その会社は海外に進出しています。"],
+["participant","名","参加者","All participants received a certificate.","全参加者は修了証を受け取りました。"],
+["particularly","副","特に","I'm particularly interested in design.","私は特にデザインに興味があります。"],
+["partnership","名","提携、共同経営","The two firms formed a partnership.","2社は提携を結びました。"],
+["performance","名","業績、性能、上演","The company's performance improved.","会社の業績が改善しました。"],
+["period","名","期間、時期","Sales rose during this period.","この期間に売上が伸びました。"],
+["permanent","形","永久の、常勤の","She got a permanent job.","彼女は正社員の職を得ました。"],
+["permission","名","許可","You need permission to use the room.","部屋を使うには許可が必要です。"],
+["personnel","名","人事、職員","The personnel department is on the third floor.","人事部は3階にあります。"],
+["policy","名","方針、ポリシー","The company changed its refund policy.","その会社は返金方針を変更しました。"],
+["pollution","名","汚染、公害","Air pollution is a serious problem.","大気汚染は深刻な問題です。"],
+["population","名","人口","The population of the city is growing.","その市の人口は増加しています。"],
+["potential","形・名","潜在的な；可能性","There is a potential risk.","潜在的なリスクがあります。"],
+["preferable","形","より好ましい","A morning flight is preferable.","午前中の便の方が好ましいです。"],
+["present","動・形","贈る、提示する；現在の","He presented the results to the team.","彼はチームに結果を提示しました。"],
+["president","名","社長、大統領","The president spoke at the ceremony.","社長が式典で挨拶しました。"],
+["pressure","名","圧力、プレッシャー","He works well under pressure.","彼はプレッシャーの下でもうまく働きます。"],
+["previous","形","以前の、前の","In my previous job, I worked in sales.","前職では営業をしていました。"],
+["primarily","副","主に、第一に","The product is primarily for businesses.","その製品は主に企業向けです。"],
+["priority","名","優先事項、優先順位","Safety is our top priority.","安全が最優先事項です。"],
+["procedure","名","手続き、手順","Follow the standard procedure.","標準的な手順に従ってください。"],
+["proceed","動","進む、続行する","Please proceed to the gate.","ゲートへお進みください。"],
+["process","名・動","過程；処理する","The application process takes two weeks.","申請手続きには2週間かかります。"],
+["produce","動・名","生産する；農産物","The factory produces auto parts.","その工場は自動車部品を生産しています。"],
+["profession","名","職業、専門職","Teaching is a respected profession.","教職は尊敬される職業です。"],
+["profit","名","利益","The company made a large profit.","その会社は大きな利益を上げました。"],
+["profitable","形","利益の出る、儲かる","The new store is very profitable.","新店舗はとても利益が出ています。"],
+["progress","名","進捗、進歩","We are making good progress.","順調に進捗しています。"],
+["projector","名","プロジェクター","The projector is not working.","プロジェクターが作動していません。"],
+["promotion","名","昇進、販促","She got a promotion last month.","彼女は先月昇進しました。"],
+["promptly","副","速やかに、時間通りに","Please reply promptly.","速やかに返信してください。"],
+["property","名","不動産、財産","The company owns property in the city.","その会社は市内に不動産を所有しています。"],
+["proposal","名","提案（書）","Please review the proposal.","提案書を確認してください。"],
+["propose","動","提案する","He proposed a new marketing plan.","彼は新しいマーケティング計画を提案しました。"],
+["prospect","名","見込み、見通し","There are good prospects for growth.","成長の見通しは明るいです。"],
+["purchase","動・名","購入する；購入","You can purchase tickets online.","チケットはオンラインで購入できます。"],
+["purpose","名","目的","What is the purpose of your visit?","訪問の目的は何ですか。"],
+["qualification","名","資格、適格性","She has the right qualifications.","彼女は適切な資格を持っています。"],
+["qualified","形","資格のある、有能な","We need qualified engineers.","有能なエンジニアが必要です。"],
+["quarter","名","四半期、4分の1","Sales rose in the first quarter.","第1四半期に売上が伸びました。"],
+["range","名","範囲、品揃え","We offer a wide range of products.","幅広い製品を取り揃えています。"],
+["rate","名・動","率、料金；評価する","The unemployment rate fell.","失業率が下がりました。"],
+["recent","形","最近の","Recent surveys show a change.","最近の調査で変化が見られます。"],
+["reception","名","受付、歓迎会","Please wait at the reception desk.","受付デスクでお待ちください。"],
+["recognition","名","認識、表彰","He received recognition for his work.","彼は仕事で表彰を受けました。"],
+["reduce","動","減らす、削減する","We need to reduce costs.","コストを削減する必要があります。"],
+["reference","名","参照、推薦状","Please provide two references.","推薦状を2通提出してください。"],
+["reflect","動","反映する、反射する","Prices reflect demand.","価格は需要を反映しています。"],
+["reform","名・動","改革；改革する","The company announced a reform plan.","その会社は改革案を発表しました。"],
+["refrigerator","名","冷蔵庫","Keep the milk in the refrigerator.","牛乳は冷蔵庫に入れてください。"],
+["refund","名・動","返金；返金する","I asked for a refund.","返金を求めました。"],
+["region","名","地域、地方","This region is famous for tea.","この地方はお茶で有名です。"],
+["register","動・名","登録する；登録簿","Please register at the front desk.","受付で登録してください。"],
+["regular","形","定期的な、通常の","He is a regular customer.","彼は常連客です。"],
+["regulation","名","規則、規制","New regulations take effect next month.","新しい規制は来月施行されます。"],
+["release","動・名","発売する；発表","The movie will be released in June.","映画は6月に公開されます。"],
+["reliable","形","信頼できる","He is a reliable worker.","彼は信頼できる社員です。"],
+["relocate","動","移転する","The office will relocate next year.","オフィスは来年移転します。"],
+["remain","動","残る、〜のままである","Please remain seated.","座ったままでいてください。"],
+["remind","動","思い出させる、念を押す","Please remind me about the meeting.","会議のことを私に念を押してください。"],
+["remote","形","遠い、リモートの","He works for a remote office.","彼は遠隔地のオフィスで働いています。"],
+["remove","動","取り除く、外す","Please remove your shoes.","靴を脱いでください。"],
+["renew","動","更新する","I need to renew my license.","免許を更新する必要があります。"],
+["rent","名・動","家賃；借りる","The rent is due on the first.","家賃の支払日は1日です。"],
+["repair","名・動","修理；修理する","The repair will take two days.","修理には2日かかります。"],
+["replace","動","交換する、置き換える","We replaced the old machine.","古い機械を交換しました。"],
+["represent","動","代表する、表す","She represents the company at the fair.","彼女は展示会で会社を代表します。"],
+["representative","名","代表者、担当者","A sales representative will contact you.","営業担当者がご連絡します。"],
+["request","名・動","依頼；依頼する","I have a request for you.","お願いがあります。"],
+["research","名・動","研究、調査；調査する","Market research is important.","市場調査は重要です。"],
+["reserve","動","予約する、確保する","I'd like to reserve a table for two.","2名のテーブルを予約したいです。"],
+["resident","名","居住者、住民","Residents can use the parking lot.","居住者は駐車場を使えます。"],
+["resource","名","資源、資料","We must use our resources wisely.","資源を賢く使わなければなりません。"],
+["respond","動","応答する、対応する","Please respond to my email.","私のメールに返信してください。"],
+["response","名","応答、反応","I received a quick response.","速い返答を受け取りました。"],
+["responsibility","名","責任","Managing the team is my responsibility.","チームの管理は私の責任です。"],
+["restrict","動","制限する","Access is restricted to staff.","立ち入りはスタッフに制限されています。"],
+["retail","名・形","小売；小売の","Retail sales grew last month.","小売売上は先月伸びました。"],
+["retain","動","維持する、保持する","We want to retain good employees.","優秀な社員を引き留めたいです。"],
+["retire","動","退職する、引退する","He will retire next year.","彼は来年退職します。"],
+["review","名・動","見直し、評価；見直す","Let's review the plan.","計画を見直しましょう。"],
+["revise","動","改訂する、修正する","The schedule was revised.","スケジュールが改訂されました。"],
+["reward","名・動","報酬；報いる","Employees receive rewards for good work.","社員は良い仕事に対して報酬を受けます。"],
+["route","名","経路、ルート","This is the shortest route to the station.","これが駅への最短ルートです。"],
+["rural","形","田舎の、地方の","He grew up in a rural area.","彼は田舎で育ちました。"],
+["sample","名","見本、サンプル","Here is a sample of the product.","こちらが製品のサンプルです。"],
+["satisfaction","名","満足","Customer satisfaction is our goal.","顧客満足が私たちの目標です。"],
+["satisfied","形","満足した","Are you satisfied with the service?","サービスに満足していますか。"],
+["savings","名","貯金、節約額","He used his savings to start a business.","彼は貯金を使って事業を始めました。"],
+["section","名","部門、部分、欄","Fill in the top section of the form.","用紙の上部欄に記入してください。"],
+["security","名","警備、安全、セキュリティ","Security checks are strict at the airport.","空港ではセキュリティチェックが厳しいです。"],
+["seek","動","探し求める","The company is seeking new staff.","その会社は新しい人材を求めています。"],
+["selection","名","選択、品揃え","The store has a wide selection of shoes.","その店は靴の品揃えが豊富です。"],
+["seminar","名","セミナー、研修会","I attended a seminar on marketing.","マーケティングのセミナーに参加しました。"],
+["senior","形・名","上級の；上司、先輩","She is a senior manager.","彼女は上級マネージャーです。"],
+["separate","形・動","別々の；分ける","They work in separate offices.","彼らは別々のオフィスで働いています。"],
+["series","名","シリーズ、連続","The lecture series starts in April.","講演シリーズは4月に始まります。"],
+["serve","動","提供する、仕える","Breakfast is served until ten.","朝食は10時まで提供されます。"],
+["session","名","会合、セッション","The training session lasts two hours.","研修セッションは2時間続きます。"],
+["share","動・名","共有する；分け前、株式","Let's share the information with the team.","チームと情報を共有しましょう。"],
+["shift","名・動","勤務交代；移す","She works the night shift.","彼女は夜勤で働いています。"],
+["shipment","名","出荷、発送品","The shipment will arrive on Monday.","発送品は月曜日に到着します。"],
+["shortly","副","まもなく、間もなく","The train will arrive shortly.","電車はまもなく到着します。"],
+["similar","形","似ている","The two products are similar.","その2つの製品は似ています。"],
+["site","名","場所、用地、サイト","The construction site is nearby.","建設現場は近くです。"],
+["skillful","形","熟練した","He is a skillful engineer.","彼は熟練したエンジニアです。"],
+["software","名","ソフトウェア","Please update the software.","ソフトウェアを更新してください。"],
+["specific","形","具体的な、特定の","Please give me a specific date.","具体的な日付を教えてください。"],
+["speech","名","演説、スピーチ","The president gave a speech.","社長がスピーチを行いました。"],
+["standard","名・形","基準；標準の","The hotel has high standards.","そのホテルは基準が高いです。"],
+["statement","名","明細書、声明","Check your bank statement.","銀行の明細書を確認してください。"],
+["strategy","名","戦略","We need a new marketing strategy.","新しいマーケティング戦略が必要です。"],
+["submit","動","提出する","Please submit the report by Friday.","金曜日までに報告書を提出してください。"],
+["subscribe","動","購読する、加入する","I subscribe to a business magazine.","ビジネス誌を購読しています。"],
+["suburb","名","郊外","He lives in a suburb of Tokyo.","彼は東京郊外に住んでいます。"],
+["success","名","成功","The event was a great success.","そのイベントは大成功でした。"],
+["successful","形","成功した","She is a successful business owner.","彼女は成功した事業主です。"],
+["sufficient","形","十分な","We have sufficient funds.","十分な資金があります。"],
+["supervisor","名","監督者、上司","Ask your supervisor for approval.","上司に承認を求めてください。"],
+["supplier","名","供給業者、仕入先","Our supplier delivers every week.","仕入先は毎週配達します。"],
+["supply","名・動","供給；供給する","Supply cannot meet demand.","供給が需要に追いつきません。"],
+["support","名・動","支援；支援する","Technical support is available 24 hours.","技術サポートは24時間利用できます。"],
+["survey","名","調査、アンケート","The survey showed high satisfaction.","調査では高い満足度が示されました。"],
+["system","名","システム、制度","The new system starts next month.","新しいシステムは来月始まります。"],
+["technical","形","技術的な、専門的な","We had a technical problem.","技術的な問題が発生しました。"],
+["temporary","形","一時的な、臨時の","This is a temporary position.","これは臨時の職です。"],
+["term","名","期間、用語、条件","The contract term is two years.","契約期間は2年です。"],
+["thoroughly","副","徹底的に、すっかり","Please check the document thoroughly.","書類を徹底的に確認してください。"],
+["throughout","前・副","〜の至る所に、ずっと","The service is available throughout Japan.","そのサービスは日本全国で利用できます。"],
+["tool","名","道具、ツール","This tool makes the work easier.","この道具で作業が楽になります。"],
+["tourism","名","観光、観光業","Tourism is important for the local economy.","観光は地域経済にとって重要です。"],
+["tradition","名","伝統、慣習","It's a company tradition to hold a party.","パーティーを開くのは会社の慣習です。"],
+["transfer","動・名","異動する、転送する；振替","He transferred to the Osaka branch.","彼は大阪支店に異動しました。"],
+["transportation","名","交通機関、輸送","Public transportation is convenient here.","ここでは公共交通機関が便利です。"],
+["treat","動","扱う、治療する","Treat customers with respect.","顧客には敬意を持って接してください。"],
+["trend","名","傾向、流行","The latest trend is remote work.","最新の傾向はリモートワークです。"],
+["typically","副","典型的に、普通は","He typically arrives at eight.","彼は普通8時に到着します。"],
+["union","名","労働組合、連合","The union negotiated higher wages.","労働組合は賃上げを交渉しました。"],
+["unique","形","独特の、唯一の","Each product has a unique design.","各製品には独特のデザインがあります。"],
+["update","動・名","更新する；更新情報","Please update your contact information.","連絡先情報を更新してください。"],
+["urban","形","都市の、都会の","Urban areas have higher rents.","都市部は家賃が高いです。"],
+["urgent","形","緊急の","This is an urgent matter.","これは緊急の案件です。"],
+["vacancy","名","空室、欠員","The hotel has no vacancies.","ホテルに空室はありません。"],
+["valuable","形","貴重な、価値のある","This is valuable information.","これは貴重な情報です。"],
+["variety","名","多様性、種類","The store offers a variety of goods.","その店は様々な商品を扱っています。"],
+["various","形","様々な、多様な","We sell various products.","私たちは様々な製品を販売しています。"],
+["vendor","名","販売業者、売り手","Local vendors sell food at the fair.","地元の販売業者がフェアで食べ物を売っています。"],
+["venue","名","会場、開催地","The venue can hold 500 people.","その会場は500人収容できます。"],
+["version","名","版、バージョン","Download the latest version.","最新バージョンをダウンロードしてください。"],
+["via","前","〜を経由して、〜によって","Send the file via email.","ファイルをメールで送ってください。"],
+["warehouse","名","倉庫","The goods are stored in the warehouse.","商品は倉庫に保管されています。"],
+["warranty","名","保証（書）","The warranty covers repairs for one year.","保証は1年間の修理を対象としています。"],
+["wholesale","名・形","卸売；卸売の","We buy products at wholesale prices.","私たちは卸売価格で製品を購入しています。"],
+["workforce","名","労働力、全従業員","The company reduced its workforce.","その会社は人員を削減しました。"],
+["workplace","名","職場","Safety in the workplace is important.","職場の安全は重要です。"],
+["workshop","名","ワークショップ、作業場","I joined a photography workshop.","写真のワークショップに参加しました。"],
+["worldwide","形・副","世界的な；世界中で","The brand is known worldwide.","そのブランドは世界中で知られています。"],
+["access","名・動","利用権、アクセス；アクセスする","Staff have access to the database.","スタッフはデータベースにアクセスできます。"],
+["accomplish","動","成し遂げる、達成する","We accomplished our goal this year.","私たちは今年の目標を達成しました。"],
+["accurate","形","正確な","Please provide accurate information.","正確な情報を提供してください。"],
+["achieve","動","達成する","You can achieve your goals with effort.","努力すれば目標を達成できます。"],
+["acquire","動","取得する、買収する","The firm acquired a smaller company.","その会社は小さい会社を買収しました。"],
+["additional","形","追加の","Additional fees may apply.","追加料金がかかる場合があります。"],
+["adequate","形","十分な、適切な","The room has adequate space.","その部屋には十分なスペースがあります。"],
+["adjust","動","調整する、慣れる","Please adjust the temperature.","温度を調整してください。"],
+["admit","動","認める、入場を許可する","He admitted his mistake.","彼は自分のミスを認めました。"],
+["adopt","動","採用する、養子にする","The company adopted a new system.","その会社は新しいシステムを採用しました。"],
+["advantage","名","利点、優位","Our product has a clear advantage.","当社の製品には明確な利点があります。"],
+["advise","動","助言する","I advise you to book early.","早めに予約するよう助言します。"],
+["agenda","名","議題、予定表","The first item on the agenda is the budget.","議題の最初の項目は予算です。"],
+["approximately","副","およそ、約","The trip takes approximately three hours.","その移動にはおよそ3時間かかります。"],
+["aspect","名","側面、局面","We considered every aspect of the plan.","私たちは計画のあらゆる側面を検討しました。"],
+["assemble","動","組み立てる、集まる","Workers assemble the parts here.","作業員がここで部品を組み立てます。"],
+["assess","動","評価する、査定する","We need to assess the risks.","リスクを評価する必要があります。"],
+["asset","名","資産、財産","The building is a valuable asset.","その建物は貴重な資産です。"],
+["assign","動","割り当てる、任命する","The manager assigned the task to me.","マネージャーはその仕事を私に割り当てました。"],
+["assist","動","手伝う、支援する","I'll assist you with the paperwork.","書類仕事をお手伝いします。"],
+["associate","名・動","同僚、提携会社；関連づける","He is a business associate of mine.","彼は私の仕事仲間です。"],
+["assume","動","想定する、引き受ける","I assume the meeting is tomorrow.","会議は明日だと思います。"],
+["assure","動","保証する、安心させる","I assure you it will be fine.","大丈夫だと保証します。"],
+["attach","動","添付する、取り付ける","Please attach the file to your email.","ファイルをメールに添付してください。"],
+["attempt","名・動","試み；試みる","His attempt to cut costs failed.","コスト削減の試みは失敗しました。"],
+["attitude","名","態度、姿勢","She has a positive attitude toward work.","彼女は仕事に対して前向きな姿勢です。"],
+["attract","動","引きつける、魅了する","The sale attracted many customers.","セールは多くの客を引きつけました。"],
+["audience","名","観客、聴衆","The audience enjoyed the presentation.","聴衆はプレゼンを楽しみました。"],
+["authority","名","権限、当局","Only managers have the authority to approve this.","これを承認する権限はマネージャーだけにあります。"],
+["automatic","形","自動の","The door is automatic.","ドアは自動です。"],
+["awareness","名","意識、認知","We need to raise awareness of the issue.","その問題への意識を高める必要があります。"],
+["background","名","経歴、背景","She has a background in design.","彼女にはデザインの経歴があります。"],
+["balance","名・動","残高、均衡；バランスを取る","Check your account balance.","口座残高を確認してください。"],
+["bargain","名・動","掘り出し物；交渉する","This jacket is a real bargain.","このジャケットは本当にお買い得です。"],
+["barrier","名","障壁、バリア","Language can be a barrier to trade.","言語は貿易の障壁になることがあります。"],
+["basically","副","基本的に","The plan is basically complete.","計画は基本的に完了しています。"],
+["behalf","名","（〜の）代わりに、利益","On behalf of the team, thank you.","チームを代表して、ありがとうございます。"],
+["belong","動","所属する、〜のものである","This bag belongs to a guest.","このバッグは宿泊客のものです。"],
+["bid","名・動","入札；入札する","The company placed a bid for the project.","その会社はそのプロジェクトに入札しました。"],
+["bonus","名","ボーナス、賞与","Employees received a bonus in December.","社員は12月にボーナスを受け取りました。"],
+["booklet","名","小冊子","Please take a booklet at the entrance.","入り口で小冊子をお取りください。"],
+["booth","名","ブース、小室","Visit our booth at the trade fair.","展示会で当社のブースにお立ち寄りください。"],
+["border","名","国境、境界、縁","The town is near the border.","その町は国境の近くにあります。"],
+["brief","形・動","簡潔な；要約する","Please keep your report brief.","報告書は簡潔にしてください。"],
+["brochure","名","パンフレット","The brochure shows our new tours.","パンフレットには新しいツアーが載っています。"],
+["capable","形","有能な、〜できる","She is capable of leading the team.","彼女にはチームを率いる能力があります。"],
+["capacity","名","収容能力、容量","The hall has a capacity of 300.","ホールの収容人数は300人です。"],
+["cargo","名","貨物、積荷","The cargo was loaded onto the ship.","貨物は船に積み込まれました。"],
+["carrier","名","運送会社、通信事業者","Choose a carrier for your shipment.","発送の運送会社を選んでください。"],
+["cashier","名","レジ係、出納係","Pay the cashier at the front.","前方のレジ係に支払ってください。"],
+["catalog","名","カタログ","You can order from our catalog.","カタログから注文できます。"],
+["category","名","カテゴリー、分類","Products are divided into categories.","製品はカテゴリーに分けられています。"],
+["certificate","名","証明書、修了証","She received a certificate of completion.","彼女は修了証明書を受け取りました。"],
+["chairperson","名","議長、委員長","The chairperson opened the meeting.","議長が会議を開会しました。"],
+["charge","名・動","料金；請求する","There is no charge for delivery.","配送料はかかりません。"],
+["chart","名","図表、チャート","The chart shows sales by month.","図表は月別の売上を示しています。"],
+["circulation","名","流通、発行部数","The magazine has a wide circulation.","その雑誌は発行部数が多いです。"],
+["claim","名・動","請求、主張；主張する","He filed a claim for the damage.","彼は損害の請求を提出しました。"],
+["clarify","動","明確にする","Please clarify your request.","依頼内容を明確にしてください。"],
+["clerk","名","事務員、店員","The clerk checked my reservation.","事務員が私の予約を確認しました。"],
+["collapse","動・名","崩壊する；崩壊","The old bridge collapsed.","古い橋が崩壊しました。"],
+["colleague","名","同僚","My colleague helped me finish the report.","同僚が報告書を仕上げるのを手伝ってくれました。"],
+["collect","動","集める、回収する","We collect feedback from customers.","私たちは顧客からフィードバックを集めています。"],
+["combine","動","組み合わせる","Combine the two reports into one.","2つの報告書を1つにまとめてください。"],
+["comment","名・動","コメント；コメントする","He made a comment about the price.","彼は価格についてコメントしました。"],
+["commercial","名・形","CM；商業の","The commercial aired during the game.","そのCMは試合中に放映されました。"],
+["commission","名","手数料、歩合、委員会","Agents earn a commission on sales.","代理店は売上の手数料を得ます。"],
+["communicate","動","意思疎通する、伝える","We communicate by email every day.","私たちは毎日メールで連絡を取り合っています。"],
+["compare","動","比較する","Compare the prices before you buy.","購入前に価格を比較してください。"],
+["compete","動","競争する","Small shops compete with large chains.","小さい店は大手チェーンと競争しています。"],
+["complain","動","苦情を言う、不平を言う","Customers complained about the noise.","顧客が騒音について苦情を言いました。"],
+["complaint","名","苦情、不満","We received a complaint about the service.","サービスに関する苦情を受けました。"],
+["complicated","形","複雑な","The process is too complicated.","手続きが複雑すぎます。"],
+["component","名","部品、構成要素","This component is made in Japan.","この部品は日本製です。"],
+["compose","動","構成する、作成する","The team is composed of five members.","チームは5名で構成されています。"],
+["comprehensive","形","包括的な、総合的な","We offer a comprehensive service plan.","包括的なサービスプランを提供しています。"],
+["comprise","動","〜から成る、構成する","The committee comprises ten members.","委員会は10名で構成されています。"],
+["concentrate","動","集中する","Please concentrate on your work.","仕事に集中してください。"],
+["concern","名・動","懸念、心配；関係する","There is concern about rising prices.","価格上昇への懸念があります。"],
+["conclude","動","結論づける、終える","The meeting concluded at five.","会議は5時に終了しました。"],
+["conclusion","名","結論","We reached the same conclusion.","私たちは同じ結論に達しました。"],
+["concrete","形・名","具体的な；コンクリート","Give me a concrete example.","具体例を挙げてください。"],
+["conduct","動","行う、実施する","We conducted a survey last month.","先月調査を実施しました。"],
+["confident","形","自信のある","She is confident about the results.","彼女は結果に自信を持っています。"],
+["confidential","形","機密の、秘密の","This document is confidential.","この文書は機密です。"],
+["conflict","名・動","対立、衝突；対立する","There was a conflict over the schedule.","スケジュールをめぐって対立がありました。"],
+];
+const L860 = [
+["abolish","動","廃止する","The company abolished the dress code.","その会社はドレスコードを廃止しました。"],
+["abundant","形","豊富な、大量の","The region has abundant natural resources.","その地域には豊富な天然資源があります。"],
+["accommodate","動","収容する、対応する","The hotel can accommodate 500 guests.","そのホテルは500名を収容できます。"],
+["accompany","動","同行する、伴う","A guide will accompany the group.","ガイドがグループに同行します。"],
+["accountable","形","説明責任がある","Managers are accountable for the results.","マネージャーは結果に説明責任があります。"],
+["accumulate","動","蓄積する、たまる","Dust accumulated on the shelves.","棚にほこりがたまりました。"],
+["acknowledge","動","認める、承認する、受領を知らせる","He acknowledged his mistake.","彼は自分のミスを認めました。"],
+["acquisition","名","買収、取得","The acquisition was completed in June.","買収は6月に完了しました。"],
+["adjacent","形","隣接した","The office is adjacent to the station.","オフィスは駅に隣接しています。"],
+["administer","動","管理する、運営する","She administers the training program.","彼女は研修プログラムを管理しています。"],
+["adverse","形","不利な、逆の","Adverse weather delayed the flight.","悪天候で飛行機が遅れました。"],
+["advocate","名・動","提唱者；提唱する","He advocates flexible working hours.","彼は柔軟な勤務時間を提唱しています。"],
+["aesthetic","形","美的な、美的感覚の","The design has great aesthetic appeal.","そのデザインは美的な魅力に優れています。"],
+["aggregate","名・形","合計；総計の","The aggregate sales reached one million dollars.","総売上は100万ドルに達しました。"],
+["allocate","動","割り当てる、配分する","We allocated more funds to research.","研究により多くの資金を配分しました。"],
+["allowance","名","手当、許容量","Employees receive a travel allowance.","社員は出張手当を受け取ります。"],
+["alter","動","変える、変更する","The schedule was altered slightly.","スケジュールが少し変更されました。"],
+["alternative","名・形","代替案；代替の","We need an alternative plan.","代替案が必要です。"],
+["ambiguous","形","曖昧な","His answer was ambiguous.","彼の答えは曖昧でした。"],
+["amend","動","修正する、改正する","The contract was amended last week.","契約は先週修正されました。"],
+["analyst","名","アナリスト、分析者","The analyst predicted higher profits.","アナリストは利益の増加を予測しました。"],
+["anticipate","動","予想する、期待する","We anticipate strong demand.","強い需要を予想しています。"],
+["apology","名","謝罪","He sent a letter of apology.","彼は謝罪の手紙を送りました。"],
+["apparent","形","明らかな、見かけの","It is apparent that sales are falling.","売上が落ちていることは明らかです。"],
+["appeal","名・動","魅力、控訴；訴える","The product has wide appeal.","その製品は幅広い魅力があります。"],
+["applicable","形","適用できる、該当する","This rule is applicable to all staff.","この規則は全スタッフに適用されます。"],
+["appraisal","名","評価、査定","He received a positive appraisal.","彼は良い評価を受けました。"],
+["appreciate","動","感謝する、真価を認める","I appreciate your support.","ご支援に感謝します。"],
+["approach","名・動","手法、接近；近づく","We need a new approach to marketing.","マーケティングへの新しい手法が必要です。"],
+["appropriate","形","適切な","Wear appropriate clothes for the interview.","面接にふさわしい服装をしてください。"],
+["arbitrary","形","恣意的な、任意の","The decision seemed arbitrary.","その決定は恣意的に思えました。"],
+["arise","動","生じる、起こる","Problems may arise during the project.","プロジェクト中に問題が生じるかもしれません。"],
+["artifact","名","工芸品、人工物","The museum displays ancient artifacts.","博物館は古代の工芸品を展示しています。"],
+["aspire","動","熱望する、目指す","She aspires to become a director.","彼女はディレクターになることを目指しています。"],
+["assert","動","主張する、断言する","He asserted that the plan would work.","彼はその計画がうまくいくと主張しました。"],
+["assumption","名","仮定、前提","The plan is based on a wrong assumption.","その計画は誤った前提に基づいています。"],
+["assurance","名","保証、確約","He gave us his assurance.","彼は私たちに確約を与えました。"],
+["attain","動","達成する、到達する","She attained her goal in two years.","彼女は2年で目標を達成しました。"],
+["attendance","名","出席、出席者数","Attendance at the event was high.","イベントの出席者数は多かったです。"],
+["attentive","形","注意深い、配慮のある","The staff are attentive to guests.","スタッフは客への配慮が行き届いています。"],
+["attribute","名・動","特質；〜に帰する","Patience is an important attribute for teachers.","忍耐は教師にとって重要な特質です。"],
+["audit","名・動","監査；監査する","The accounts will be audited this year.","会計は今年監査されます。"],
+["authorize","動","認可する、権限を与える","Only the director can authorize payments.","支払いを認可できるのは部長だけです。"],
+["autonomy","名","自主性、自律","Teams are given a lot of autonomy.","チームには大きな自主性が与えられています。"],
+["auxiliary","形","補助の、予備の","The building has an auxiliary power supply.","その建物には予備電源があります。"],
+["avail","名・動","効用；役立つ","His efforts were of no avail.","彼の努力は無駄でした。"],
+["avert","動","回避する、そらす","Quick action averted a crisis.","迅速な対応で危機を回避しました。"],
+["benchmark","名","基準、指標","We set a benchmark for quality.","品質の基準を設定しました。"],
+["beverage","名","飲料、飲み物","Beverages are served on the flight.","機内では飲み物が提供されます。"],
+["bias","名","偏見、先入観","The report showed no bias.","その報告には偏りがありませんでした。"],
+["bibliography","名","参考文献一覧","Include a bibliography in your report.","報告書に参考文献一覧を含めてください。"],
+["bidder","名","入札者","The highest bidder won the contract.","最高額の入札者が契約を獲得しました。"],
+["billboard","名","看板、広告板","A large billboard stands by the highway.","高速道路のそばに大きな看板が立っています。"],
+["blueprint","名","青写真、設計図","The blueprint shows the new layout.","設計図には新しいレイアウトが示されています。"],
+["bookkeeping","名","簿記、帳簿管理","She handles the company's bookkeeping.","彼女は会社の帳簿管理を担当しています。"],
+["boost","動・名","押し上げる；増加","The campaign boosted sales.","キャンペーンが売上を押し上げました。"],
+["breach","名・動","違反、侵害；違反する","That was a breach of contract.","それは契約違反でした。"],
+["breakthrough","名","飛躍的進歩、突破口","The team made a breakthrough in research.","チームは研究で飛躍的進歩を遂げました。"],
+["briefcase","名","ブリーフケース、書類かばん","He carried a black briefcase.","彼は黒い書類かばんを持っていました。"],
+["broaden","動","広げる、広がる","The course broadened my knowledge.","その講座で知識が広がりました。"],
+["bulk","名・形","大量；大量の","We buy paper in bulk.","私たちは紙を大量に購入します。"],
+["bulletin","名","公報、掲示","Check the bulletin for updates.","更新情報は掲示を確認してください。"],
+["bureaucracy","名","官僚制度、形式主義","Bureaucracy slowed the process.","形式主義で手続きが遅れました。"],
+["bypass","動・名","迂回する；バイパス","We bypassed the traffic jam.","渋滞を迂回しました。"],
+["cabinet","名","内閣、戸棚、キャビネット","Documents are stored in the cabinet.","書類はキャビネットに保管されています。"],
+["caliber","名","能力、水準、口径","We need staff of high caliber.","高い能力を持つ人材が必要です。"],
+["canvass","動","遊説する、意見を調査する","Volunteers canvassed the neighborhood.","ボランティアが地域を回って調査しました。"],
+["capability","名","能力、可能性","The system has the capability to store more data.","そのシステムにはより多くのデータを保存する能力があります。"],
+["caption","名","見出し、字幕、キャプション","The photo has a short caption.","写真には短い説明文が付いています。"],
+["captive","形・名","捕らわれた；捕虜","The firm has a captive market.","その会社は囲い込んだ市場を持っています。"],
+["casualty","名","死傷者、犠牲","There were no casualties in the accident.","事故で死傷者はいませんでした。"],
+["caution","名・動","注意、用心；警告する","Use caution when operating the machine.","機械を操作するときは注意してください。"],
+["cease","動","やめる、中止する","The factory ceased production last year.","工場は昨年生産を中止しました。"],
+["certify","動","証明する、認定する","The agency certified the product as safe.","機関はその製品が安全だと証明しました。"],
+["chairmanship","名","議長職、会長職","He took over the chairmanship.","彼は議長職を引き継ぎました。"],
+["challenging","形","やりがいのある、困難な","It's a challenging but rewarding job.","やりがいのある、報われる仕事です。"],
+["chronological","形","年代順の","List the events in chronological order.","出来事を年代順に並べてください。"],
+["circulate","動","循環する、回覧する","Please circulate the memo to all staff.","メモを全スタッフに回覧してください。"],
+["circumstance","名","状況、事情","Under the circumstances, we must cancel.","この状況では中止せざるを得ません。"],
+["citation","名","引用、表彰状","He received a citation for his service.","彼は功績により表彰状を受けました。"],
+["civic","形","市民の、公民の","The new civic center opened last month.","新しい市民センターが先月開館しました。"],
+["clarification","名","明確化、説明","I asked for clarification of the rules.","規則の説明を求めました。"],
+["clearance","名","許可、通関手続き","The goods received customs clearance.","商品は通関許可を受けました。"],
+["closure","名","閉鎖、閉店","The closure of the store surprised residents.","店の閉鎖は住民を驚かせました。"],
+["coincide","動","一致する、同時期に起こる","The event coincides with the holiday.","そのイベントは休日と重なります。"],
+["collaborate","動","協力する、共同作業する","The two teams collaborated on the project.","2つのチームがプロジェクトで協力しました。"],
+["collateral","名","担保","He used his house as collateral.","彼は家を担保にしました。"],
+["collision","名","衝突","The collision caused a long delay.","衝突により長い遅延が発生しました。"],
+["column","名","欄、コラム、柱","She writes a weekly column.","彼女は週刊コラムを書いています。"],
+["commence","動","開始する","The ceremony will commence at ten.","式典は10時に始まります。"],
+["commend","動","称賛する、推薦する","He was commended for his quick response.","彼は迅速な対応で称賛されました。"],
+["commentary","名","解説、論評","The commentary explained the results.","解説が結果を説明しました。"],
+["commodity","名","商品、日用品、コモディティ","Oil is an important commodity.","石油は重要な商品です。"],
+["communal","形","共同の、共有の","The building has a communal kitchen.","その建物には共同キッチンがあります。"],
+["commute","名・動","通勤；通勤する","My commute takes an hour.","通勤に1時間かかります。"],
+["compact","形","コンパクトな、小型の","The camera is compact and light.","そのカメラは小型で軽いです。"],
+["comparable","形","匹敵する、比較できる","The salaries are comparable.","給与は同等です。"],
+["comparative","形","比較の、相対的な","We did a comparative study of prices.","価格の比較調査を行いました。"],
+["compensate","動","補償する、埋め合わせる","The company compensated him for the loss.","会社は彼の損失を補償しました。"],
+["competence","名","能力、適性","Her competence is widely recognized.","彼女の能力は広く認められています。"],
+["compile","動","編集する、まとめる","She compiled a list of contacts.","彼女は連絡先リストをまとめました。"],
+["complement","名・動","補完物；補完する","The new service complements our products.","新しいサービスは当社製品を補完します。"],
+["complexity","名","複雑さ","The complexity of the task surprised us.","その仕事の複雑さに驚きました。"],
+["compliance","名","法令遵守、コンプライアンス","Compliance with the rules is required.","規則の遵守が求められます。"],
+["complimentary","形","無料の、賞賛の","Guests receive a complimentary drink.","宿泊客は無料のドリンクを受け取れます。"],
+["compound","名・動","化合物、敷地；複合する","Interest is compounded monthly.","利息は毎月複利で計算されます。"],
+["comprehend","動","理解する","He could not comprehend the report.","彼は報告書を理解できませんでした。"],
+["compress","動","圧縮する","Compress the file before sending it.","送信前にファイルを圧縮してください。"],
+["compromise","名・動","妥協；妥協する","Both sides reached a compromise.","双方は妥協に至りました。"],
+["compulsory","形","義務の、強制の","Attendance is compulsory.","出席は義務です。"],
+["conceive","動","思いつく、想像する","She conceived a new business idea.","彼女は新しいビジネスのアイデアを思いつきました。"],
+["concentration","名","集中、濃度","The work requires full concentration.","その仕事には完全な集中が必要です。"],
+["concept","名","概念、コンセプト","The concept of the store is unique.","その店のコンセプトは独特です。"],
+["concession","名","譲歩、売店の営業権","The union won a concession on wages.","組合は賃金面で譲歩を勝ち取りました。"],
+["concise","形","簡潔な","Keep your email concise.","メールは簡潔にしてください。"],
+["concur","動","同意する、一致する","I concur with your opinion.","あなたの意見に同意します。"],
+["conditional","形","条件付きの","The offer is conditional on approval.","その申し出は承認が条件です。"],
+["conductive","形","伝導性の","Copper is highly conductive.","銅は伝導性が高いです。"],
+["confer","動","授与する、協議する","The university conferred a degree on him.","大学は彼に学位を授与しました。"],
+["confide","動","打ち明ける、信頼する","She confided her plans to me.","彼女は私に計画を打ち明けました。"],
+["configuration","名","構成、設定","Check the system configuration.","システム設定を確認してください。"],
+["conform","動","従う、一致する","Products must conform to safety standards.","製品は安全基準に従わなければなりません。"],
+["confront","動","直面する、立ち向かう","The company confronted a serious problem.","会社は深刻な問題に直面しました。"],
+["congratulate","動","祝福する","I congratulate you on your promotion.","昇進をお祝いします。"],
+["congregate","動","集まる","People congregated in the hall.","人々がホールに集まりました。"],
+["conjunction","名","連携、接続詞","The event was held in conjunction with the fair.","そのイベントはフェアと連携して開催されました。"],
+["consensus","名","合意、総意","The committee reached a consensus.","委員会は合意に達しました。"],
+["consequence","名","結果、重大さ","Every decision has consequences.","すべての決定には結果が伴います。"],
+["consequently","副","その結果、したがって","He missed the train and consequently was late.","彼は電車に乗り遅れ、その結果遅刻しました。"],
+["conservation","名","保存、保護、節約","Water conservation is important here.","ここでは水の節約が重要です。"],
+["considerable","形","かなりの、相当な","The project cost a considerable amount.","そのプロジェクトにはかなりの費用がかかりました。"],
+["considerate","形","思いやりのある","He is considerate of his staff.","彼は部下への思いやりがあります。"],
+["consignment","名","委託販売、委託貨物","The goods were sold on consignment.","商品は委託販売されました。"],
+["consistent","形","一貫した、着実な","Her work is consistently excellent.","彼女の仕事は一貫して優秀です。"],
+["consolidate","動","統合する、合併する","The two departments were consolidated.","2つの部署が統合されました。"],
+["conspicuous","形","目立つ","His success was conspicuous.","彼の成功は目覚ましいものでした。"],
+["constant","形","絶え間ない、一定の","The machine needs constant care.","その機械には絶え間ない手入れが必要です。"],
+["constitute","動","構成する、〜を成す","Women constitute half of the workforce.","女性が労働力の半分を占めています。"],
+["construct","動","建設する、組み立てる","They will construct a new bridge.","彼らは新しい橋を建設します。"],
+["consult","動","相談する、参照する","Consult your manager before deciding.","決める前にマネージャーに相談してください。"],
+["consultant","名","コンサルタント、顧問","She works as a business consultant.","彼女はビジネスコンサルタントとして働いています。"],
+["consume","動","消費する","This car consumes a lot of fuel.","この車は燃料をたくさん消費します。"],
+["consummate","形・動","完璧な；完成させる","He is a consummate professional.","彼は完璧なプロフェッショナルです。"],
+["contaminate","動","汚染する","Chemicals contaminated the river.","化学物質が川を汚染しました。"],
+["contemporary","形・名","現代の；同時代の人","The museum shows contemporary art.","その美術館は現代アートを展示しています。"],
+["contend","動","主張する、争う","He contended that the data was wrong.","彼はデータが間違っていると主張しました。"],
+["content","名・形","内容、コンテンツ；満足した","The content of the report is clear.","報告書の内容は明確です。"],
+["contest","名・動","コンテスト、競争；異議を唱える","She won the design contest.","彼女はデザインコンテストで優勝しました。"],
+["context","名","文脈、状況","Read the word in context.","文脈の中でその単語を読んでください。"],
+["continent","名","大陸","Asia is the largest continent.","アジアは最大の大陸です。"],
+["continuity","名","継続性、連続性","Continuity of service is important.","サービスの継続性が重要です。"],
+["contractor","名","請負業者、契約業者","The contractor finished the work on time.","請負業者は期限内に仕事を終えました。"],
+["contradict","動","矛盾する、反論する","His words contradict his actions.","彼の言葉は行動と矛盾しています。"],
+["contrary","形・名","反対の；反対","Contrary to expectations, sales fell.","予想に反して売上が落ちました。"],
+["contribute","動","貢献する、寄付する","Everyone contributed to the project.","全員がプロジェクトに貢献しました。"],
+["controversial","形","議論を呼ぶ、物議を醸す","The decision was controversial.","その決定は物議を醸しました。"],
+["convention","名","大会、慣例、条約","The convention attracted 2,000 delegates.","大会には2,000人の代表者が集まりました。"],
+["conversion","名","変換、転換","The conversion of the file took a minute.","ファイルの変換に1分かかりました。"],
+["convert","動","変換する、変える","Convert the file to PDF.","ファイルをPDFに変換してください。"],
+["convey","動","伝える、運ぶ","The ad conveys a clear message.","その広告は明確なメッセージを伝えています。"],
+["conviction","名","確信、有罪判決","He spoke with conviction.","彼は確信を持って話しました。"],
+["cooperate","動","協力する","The two firms cooperate closely.","2社は密接に協力しています。"],
+["cooperation","名","協力、連携","Thank you for your cooperation.","ご協力ありがとうございます。"],
+["coordinate","動","調整する、コーディネートする","She coordinates the training sessions.","彼女は研修セッションを調整しています。"],
+["coordinator","名","調整役、コーディネーター","Contact the event coordinator.","イベントのコーディネーターに連絡してください。"],
+["cope","動","対処する、うまく処理する","He copes well with pressure.","彼はプレッシャーにうまく対処します。"],
+["cordial","形","心のこもった、誠心誠意の","We received a cordial welcome.","私たちは心のこもった歓迎を受けました。"],
+["corporate","形","企業の、法人の","He works in corporate planning.","彼は企業企画部門で働いています。"],
+["corporation","名","法人、大企業","The corporation employs 10,000 people.","その法人は1万人を雇用しています。"],
+["corrective","形","矯正の、是正の","Corrective action was taken immediately.","是正措置が直ちに取られました。"],
+["correspond","動","一致する、文通する","The results correspond to our forecast.","結果は私たちの予測と一致しています。"],
+["correspondence","名","通信、文通、対応","Keep all correspondence on file.","すべての通信記録を保管してください。"],
+["cost-effective","形","費用対効果の高い","This is a cost-effective solution.","これは費用対効果の高い解決策です。"],
+["council","名","議会、評議会","The city council approved the plan.","市議会はその計画を承認しました。"],
+["counsel","名・動","助言；助言する","He sought legal counsel.","彼は法的助言を求めました。"],
+["counterpart","名","相手方、同等の人","She met her counterpart in Seoul.","彼女はソウルで相手方の担当者と会いました。"],
+["courier","名","宅配便、配達員","Send the documents by courier.","書類を宅配便で送ってください。"],
+["courtesy","名","礼儀、丁寧さ、好意","He showed great courtesy to the guests.","彼は来客に大変丁寧に接しました。"],
+["crack","名・動","ひび；割れる","There is a crack in the window.","窓にひびが入っています。"],
+["craft","名・動","工芸、技術；丹念に作る","The bag was crafted by hand.","そのバッグは手作りです。"],
+["credential","名","資格証明、経歴","Check the credentials of the applicants.","応募者の資格証明を確認してください。"],
+["credibility","名","信頼性、信用","The report damaged his credibility.","その報告は彼の信頼性を損ないました。"],
+["credible","形","信頼できる、確かな","We need a credible source.","信頼できる情報源が必要です。"],
+["criteria","名","基準、判断基準（criterionの複数）","We set clear criteria for selection.","選考の明確な基準を設定しました。"],
+["criticism","名","批判、批評","He accepted the criticism calmly.","彼は批判を冷静に受け止めました。"],
+["criticize","動","批判する","Don't criticize others in public.","人前で他人を批判してはいけません。"],
+["crucial","形","極めて重要な","Timing is crucial for this project.","このプロジェクトではタイミングが極めて重要です。"],
+["cruise","名・動","クルーズ；巡航する","They went on a cruise around the islands.","彼らは島々を巡るクルーズに行きました。"],
+["cultivate","動","育てる、培う、耕す","We cultivate good relations with clients.","私たちは取引先と良好な関係を築いています。"],
+["currency","名","通貨、流通","Foreign currency can be exchanged here.","外貨はここで両替できます。"],
+["curriculum","名","カリキュラム、教育課程","The curriculum includes business English.","カリキュラムにはビジネス英語が含まれています。"],
+["curtail","動","短縮する、削減する","We curtailed spending this quarter.","今四半期は支出を削減しました。"],
+["curve","名・動","曲線、カーブ；曲がる","The road curves to the left.","道は左にカーブしています。"],
+["custody","名","保管、親権、拘留","The documents are in safe custody.","書類は安全に保管されています。"],
+["custom","名","習慣、関税","It's a local custom to greet with a bow.","お辞儀で挨拶するのは地元の習慣です。"],
+["customize","動","カスタマイズする、注文仕様にする","You can customize the design online.","オンラインでデザインをカスタマイズできます。"],
+["cutting-edge","形","最先端の","The lab uses cutting-edge technology.","研究所は最先端の技術を使っています。"],
+["dedicate","動","捧げる、専念させる","She dedicated her life to education.","彼女は人生を教育に捧げました。"],
+["defect","名","欠陥、不良","The product has a minor defect.","その製品には軽微な欠陥があります。"],
+["deficit","名","赤字、不足","The country faces a trade deficit.","その国は貿易赤字に直面しています。"],
+["deliberate","形","意図的な、慎重な","It was a deliberate decision.","それは慎重な決定でした。"],
+["delicate","形","繊細な、精密な","The watch is a delicate instrument.","その時計は精密な機器です。"],
+["demonstrate","動","実演する、証明する","He demonstrated how to use the machine.","彼は機械の使い方を実演しました。"],
+["denote","動","示す、意味する","A red line denotes danger.","赤い線は危険を示します。"],
+["dense","形","密集した、濃い","The forest is very dense.","森はとても密集しています。"],
+["deny","動","否定する、拒む","He denied the report.","彼はその報道を否定しました。"],
+["deposit","名・動","預金、保証金；預ける","A deposit of $100 is required.","100ドルの保証金が必要です。"],
+["derive","動","由来する、引き出す","The word derives from Latin.","その単語はラテン語に由来します。"],
+["designate","動","指定する、任命する","The area was designated as a park.","その地域は公園に指定されました。"],
+["destination","名","目的地、行き先","The train reached its destination on time.","電車は時間通りに目的地に到着しました。"],
+["detach","動","取り外す、分離する","Detach the form along the dotted line.","点線に沿って用紙を切り離してください。"],
+["detect","動","検出する、見つける","The system can detect errors automatically.","システムは自動的にエラーを検出できます。"],
+["determine","動","決定する、特定する","We need to determine the cause.","原因を特定する必要があります。"],
+["devote","動","捧げる、専念する","He devotes his weekends to volunteering.","彼は週末をボランティアに捧げています。"],
+["diagnose","動","診断する","The doctor diagnosed the illness quickly.","医師は病気を迅速に診断しました。"],
+["dilemma","名","ジレンマ、板挟み","She faced a dilemma about changing jobs.","彼女は転職についてジレンマに直面しました。"],
+["dimension","名","寸法、側面","Measure the dimensions of the box.","箱の寸法を測ってください。"],
+["diploma","名","卒業証書、免状","She received her diploma in March.","彼女は3月に卒業証書を受け取りました。"],
+["disclose","動","開示する、明らかにする","The company disclosed its earnings.","会社は収益を開示しました。"],
+["discrete","形","別個の、分離した","The data is divided into discrete groups.","データは別個のグループに分けられています。"],
+["discriminate","動","差別する、区別する","The law prohibits discriminating by age.","法律は年齢による差別を禁じています。"],
+["dismiss","動","解雇する、却下する、解散させる","The manager dismissed the idea.","マネージャーはそのアイデアを却下しました。"],
+["dispatch","動・名","発送する、派遣する；発送","Goods are dispatched within 24 hours.","商品は24時間以内に発送されます。"],
+["dispose","動","処分する、配置する","Dispose of waste properly.","廃棄物は適切に処分してください。"],
+["dispute","名・動","論争、紛争；異議を唱える","The dispute was settled out of court.","紛争は法廷外で解決しました。"],
+["disrupt","動","混乱させる、妨げる","The strike disrupted train services.","ストライキで電車の運行が混乱しました。"],
+["distinct","形","明確に異なる、はっきりした","The two designs are quite distinct.","2つのデザインはかなり異なります。"],
+["distinguish","動","区別する、識別する","It's hard to distinguish the twins.","双子を見分けるのは難しいです。"],
+["distort","動","歪める、歪曲する","The media distorted his words.","メディアは彼の言葉を歪曲しました。"],
+["diverse","形","多様な、様々な","The city has a diverse population.","その市には多様な人々が住んでいます。"],
+["divert","動","そらす、迂回させる","Traffic was diverted around the accident.","交通は事故現場を迂回させられました。"],
+["domain","名","分野、領域、領土","This is outside my domain.","これは私の専門分野外です。"],
+["donate","動","寄付する","He donated money to the charity.","彼は慈善団体にお金を寄付しました。"],
+["draft","名・動","草案、下書き；起草する","Please review the first draft.","最初の草案を確認してください。"],
+["drawback","名","欠点、難点","The main drawback is the high cost.","主な欠点はコストの高さです。"],
+["duplicate","名・動","複製；複製する","Keep a duplicate of the key.","鍵の複製を保管してください。"],
+["durable","形","耐久性のある、丈夫な","The case is made of durable plastic.","ケースは耐久性のあるプラスチック製です。"],
+["dynamic","形","活発な、動的な","She is a dynamic leader.","彼女は活発なリーダーです。"],
+["eager","形","熱望している、熱心な","He is eager to start the new job.","彼は新しい仕事を始めたがっています。"],
+["earnest","形","真剣な、誠実な","He made an earnest effort.","彼は真剣に努力しました。"],
+["editorial","名・形","社説；編集の","The editorial supported the new policy.","社説は新しい政策を支持しました。"],
+["elaborate","形・動","精巧な；詳しく述べる","The design is elaborate and detailed.","デザインは精巧で詳細です。"],
+["elastic","形","弾力のある、伸縮性のある","The band is made of elastic material.","バンドは伸縮性のある素材でできています。"],
+["eligible","形","資格がある、適格な","You are eligible for a discount.","あなたは割引の対象です。"],
+["eliminate","動","取り除く、排除する","We eliminated unnecessary steps.","不要な手順を取り除きました。"],
+["elite","名・形","エリート、精鋭；一流の","The school trains an elite group of engineers.","その学校は精鋭のエンジニアを養成しています。"],
+["embark","動","乗り出す、着手する","The company embarked on a new project.","会社は新しいプロジェクトに乗り出しました。"],
+["embassy","名","大使館","The embassy is located downtown.","大使館は都心にあります。"],
+["embed","動","埋め込む、組み込む","Embed the video in the web page.","動画をウェブページに埋め込んでください。"],
+["embody","動","体現する、具体化する","The design embodies our brand values.","そのデザインはブランドの価値を体現しています。"],
+["emerge","動","現れる、浮上する","New markets are emerging in Asia.","アジアで新しい市場が浮上しています。"],
+["emission","名","排出、放出","The factory reduced its carbon emissions.","工場は二酸化炭素の排出を削減しました。"],
+["emphasis","名","強調、重点","The course places emphasis on speaking.","その講座はスピーキングに重点を置いています。"],
+["empirical","形","経験に基づく、実証的な","The claim lacks empirical evidence.","その主張には実証的な証拠がありません。"],
+["enact","動","制定する、制定する","The law was enacted last year.","その法律は昨年制定されました。"],
+["enclose","動","同封する、囲む","I enclosed a copy of my resume.","履歴書のコピーを同封しました。"],
+["encompass","動","含む、取り囲む","The plan encompasses three phases.","その計画は3つの段階を含んでいます。"],
+["endeavor","名・動","努力、試み；努力する","The project was a joint endeavor.","そのプロジェクトは共同の取り組みでした。"],
+["endorse","動","支持する、推薦する、裏書きする","The celebrity endorsed the product.","有名人がその製品を推薦しました。"],
+["endure","動","耐える、持続する","The building endured the earthquake.","建物は地震に耐えました。"],
+["enforce","動","施行する、強制する","The rules are strictly enforced.","規則は厳格に施行されています。"],
+["engage","動","従事する、関与する、雇う","Staff engaged in the discussion actively.","スタッフは議論に積極的に参加しました。"],
+["enlighten","動","啓発する、解明する","The lecture enlightened the students.","講演は学生たちを啓発しました。"],
+["enormous","形","膨大な、巨大な","The project required an enormous budget.","そのプロジェクトには膨大な予算が必要でした。"],
+["enrich","動","豊かにする、強化する","Travel enriches your life.","旅行は人生を豊かにします。"],
+["enroll","動","登録する、入学する","She enrolled in a cooking class.","彼女は料理教室に登録しました。"],
+["ensue","動","続いて起こる","A heated debate ensued.","白熱した議論が続いて起こりました。"],
+["ensure","動","確実にする、保証する","Please ensure the door is locked.","ドアが施錠されていることを確認してください。"],
+["entertain","動","もてなす、楽しませる","They entertained the clients at dinner.","彼らは夕食で取引先をもてなしました。"],
+["enthusiasm","名","熱意、熱狂","He showed great enthusiasm for the plan.","彼はその計画に大きな熱意を示しました。"],
+["entire","形","全体の、全部の","The entire team joined the meeting.","チーム全員が会議に参加しました。"],
+["entitle","動","資格を与える、題する","This ticket entitles you to a free drink.","このチケットで無料ドリンクが1杯もらえます。"],
+["envisage","動","想定する、心に描く","We envisage expanding into Europe.","ヨーロッパへの進出を想定しています。"],
+["envoy","名","使節、特使","The envoy met with local officials.","特使は地元の当局者と会いました。"],
+["episode","名","出来事、エピソード、挿話","The final episode aired last night.","最終話は昨夜放送されました。"],
+["equation","名","方程式、均衡","Solve the equation for x.","xについて方程式を解いてください。"],
+["equilibrium","名","均衡、バランス","The market reached equilibrium.","市場は均衡に達しました。"],
+["equip","動","装備する、備え付ける","The rooms are equipped with Wi-Fi.","部屋にはWi-Fiが備え付けられています。"],
+["equitable","形","公平な、公正な","We seek an equitable distribution of work.","仕事の公平な配分を求めています。"],
+["equivalent","形・名","同等の；同等のもの","One dollar is equivalent to about 150 yen.","1ドルは約150円に相当します。"],
+["era","名","時代、年代","We live in the digital era.","私たちはデジタル時代に生きています。"],
+["eradicate","動","根絶する、撲滅する","The program aims to eradicate poverty.","そのプログラムは貧困の根絶を目指しています。"],
+["erect","動","建てる、直立させる","They erected a new office tower.","彼らは新しいオフィス塔を建てました。"],
+["erosion","名","浸食、侵食、摩耗","Coastal erosion is a growing problem.","海岸浸食は深刻化する問題です。"],
+["errand","名","使い、用事、おつかい","She ran errands in the afternoon.","彼女は午後におつかいを済ませました。"],
+["escort","名・動","護衛、付き添い；護衛する","A staff member will escort you to the room.","スタッフが部屋までご案内します。"],
+["essential","形","不可欠な、本質的な","Experience is essential for this role.","この役割には経験が不可欠です。"],
+["establish","動","設立する、確立する","The company was established in 2001.","その会社は2001年に設立されました。"],
+["estate","名","不動産、財産、地所","He works in real estate.","彼は不動産業で働いています。"],
+["esteem","名・動","尊敬、尊重；尊敬する","He is held in high esteem by colleagues.","彼は同僚から高く尊敬されています。"],
+["ethical","形","倫理的な、道徳的な","We follow ethical business practices.","私たちは倫理的な商慣行を守っています。"],
+["evacuate","動","避難する、避難させる","Residents were evacuated safely.","住民は安全に避難しました。"],
+["evade","動","回避する、逃れる","He evaded the question.","彼は質問を回避しました。"],
+["eventual","形","最終的な、結局の","The eventual outcome was positive.","最終的な結果は良いものでした。"],
+["evident","形","明らかな、明白な","It is evident that changes are needed.","変化が必要なことは明らかです。"],
+["evoke","動","喚起する、呼び起こす","The photo evoked old memories.","その写真は昔の思い出を呼び起こしました。"],
+["exacting","形","厳しい、要求の多い","The job is exacting but rewarding.","その仕事は厳しいがやりがいがあります。"],
+["exaggerate","動","誇張する","Don't exaggerate the figures.","数字を誇張してはいけません。"],
+["exceed","動","超える、上回る","Sales exceeded our expectations.","売上は私たちの予想を上回りました。"],
+["excel","動","優れる、秀でる","She excels at public speaking.","彼女は人前で話すのが得意です。"],
+["exception","名","例外","Everyone came, with one exception.","1人を除いて全員が来ました。"],
+["excess","名・形","過剰、超過；過剰な","Excess baggage costs extra.","超過手荷物には追加料金がかかります。"],
+["excite","動","興奮させる、刺激する","The news excited the whole team.","そのニュースはチーム全員を興奮させました。"],
+["exclusive","形","独占的な、排他的な、高級な","Members receive exclusive offers.","会員は独占的な特典を受けられます。"],
+["excursion","名","小旅行、遠足","The hotel organizes excursions to the island.","ホテルは島への小旅行を企画しています。"],
+["excuse","名・動","言い訳、理由；許す","There is no excuse for being late.","遅刻に言い訳はできません。"],
+["execute","動","実行する、執行する","The team executed the plan perfectly.","チームは計画を完璧に実行しました。"],
+["exempt","形・動","免除された；免除する","The goods are exempt from tax.","その商品は免税です。"],
+["exhaust","動","使い果たす、疲れ果てさせる","The long meeting exhausted everyone.","長い会議で全員が疲れ果てました。"],
+["exhibit","動・名","展示する；展示品","Local artists exhibit their work here.","地元のアーティストがここで作品を展示しています。"],
+["exile","名・動","亡命、追放；追放する","The leader lived in exile for years.","指導者は何年も亡命生活を送りました。"],
+["existence","名","存在、生存","The company has been in existence for 50 years.","その会社は50年間存在しています。"],
+["exotic","形","エキゾチックな、異国情緒のある","The market sells exotic fruits.","市場では珍しい果物が売られています。"],
+["expel","動","追放する、除名する","The student was expelled from school.","その生徒は学校から除名されました。"],
+["expenditure","名","支出、経費","Total expenditure rose by five percent.","総支出は5パーセント増加しました。"],
+["expertise","名","専門知識、専門性","Her expertise is in finance.","彼女の専門は金融です。"],
+["expiration","名","満了、期限切れ","Check the expiration date on the card.","カードの有効期限を確認してください。"],
+["explicit","形","明確な、明白な","He gave explicit instructions.","彼は明確な指示を出しました。"],
+["exploit","動","活用する、搾取する","We should exploit this opportunity.","この機会を活用すべきです。"],
+["explosive","形・名","爆発的な；爆発物","Sales showed explosive growth.","売上は爆発的な成長を示しました。"],
+["expose","動","さらす、暴露する","Don't expose the film to light.","フィルムを光にさらしてはいけません。"],
+["exposure","名","露出、接触、報道","The event gave the brand great exposure.","そのイベントでブランドは大きく報道されました。"],
+["expressway","名","高速道路","Take the expressway to the airport.","空港へは高速道路を使ってください。"],
+["extend","動","延長する、拡張する","We extended the deadline by a week.","締め切りを1週間延長しました。"],
+["extension","名","延長、内線、拡張","Call extension 204 for support.","サポートは内線204にお電話ください。"],
+["extent","名","程度、範囲","To some extent, I agree with you.","ある程度、あなたに同意します。"],
+["exterior","名・形","外観、外部；外部の","The exterior of the building was renovated.","建物の外観が改装されました。"],
+["external","形","外部の、対外的な","External factors affected sales.","外部要因が売上に影響しました。"],
+["extinguish","動","消す、消火する","Firefighters extinguished the blaze quickly.","消防士たちは火を素早く消しました。"],
+["extract","動・名","抽出する；抽出物、抜粋","Extract the data from the report.","報告書からデータを抽出してください。"],
+["extravagant","形","贅沢な、過度な","The party was too extravagant.","そのパーティーは贅沢すぎました。"],
+["extreme","形・名","極端な；極端","Extreme weather affected the harvest.","極端な天候が収穫に影響しました。"],
+["eyewitness","名","目撃者","An eyewitness described the accident.","目撃者が事故の様子を語りました。"],
+];
+const WORDS = [];
+L600.forEach(w => WORDS.push({en:w[0], pos:w[1], ja:w[2], ex:w[3], exja:w[4], lv:600}));
+L730.forEach(w => WORDS.push({en:w[0], pos:w[1], ja:w[2], ex:w[3], exja:w[4], lv:730}));
+L860.forEach(w => WORDS.push({en:w[0], pos:w[1], ja:w[2], ex:w[3], exja:w[4], lv:860}));
+const TOTAL = WORDS.length;
+const LV_IDX = {600:[], 730:[], 860:[]};
+WORDS.forEach((w,i)=> LV_IDX[w.lv].push(i));
+
+/* ============ 保存（localStorage） ============ */
+const LS_KEY = "toeic-vocab-app-v1";
+const INTERVALS = [1,3,7,14,30]; /* 正解ごとの次回復習までの日数 */
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && s.p && s.hist) return s; }
+  }catch(e){}
+  return { p:{}, hist:[] };
+}
+let store = loadStore();
+function saveStore(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
+
+/* rec: { s: 定着ステージ0-5, d: 次回復習日(YYYY-MM-DD), w: 累計間違い回数 } */
+function todayStr(offsetDays){
+  const d = new Date(); d.setHours(0,0,0,0);
+  if(offsetDays) d.setDate(d.getDate()+offsetDays);
+  const m = ("0"+(d.getMonth()+1)).slice(-2), dd = ("0"+d.getDate()).slice(-2);
+  return d.getFullYear()+"-"+m+"-"+dd;
+}
+function recOf(i){ return store.p[i] || null; }
+function statusOf(i){
+  const r = recOf(i);
+  if(!r) return 0;               /* 未学習 */
+  return r.s >= 4 ? 2 : 1;        /* 4以上=定着、それ以外=学習中 */
+}
+function isDue(i){
+  const r = recOf(i);
+  return !!r && r.d <= todayStr(0);
+}
+function applyResult(i, correct){
+  let r = recOf(i);
+  if(!r){ r = { s:0, d:todayStr(0), w:0 }; }
+  if(correct){
+    const days = INTERVALS[Math.min(r.s, INTERVALS.length-1)];
+    r.d = todayStr(days);
+    r.s = Math.min(r.s + 1, 5);
+  }else{
+    r.s = 0;
+    r.d = todayStr(1);
+    r.w += 1;
+  }
+  store.p[i] = r;
+  saveStore();
+}
+
+/* ============ 音声 ============ */
+function speak(text){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.rate = 0.92;
+    const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.indexOf("en") === 0);
+    if(vs.length) u.voice = vs[0];
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if("speechSynthesis" in window){ try{ speechSynthesis.getVoices(); }catch(e){} }
+let audioCtx = null;
+function tone(freq, t0, dur, type, vol){
+  const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  osc.type = type || "sine"; osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.18, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.05);
+}
+function playSound(ok){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    if(ok){ tone(880, t, 0.16); tone(1318.5, t + 0.11, 0.24); }
+    else{ tone(196, t, 0.28, "triangle", 0.22); tone(147, t + 0.05, 0.3, "triangle", 0.18); }
+  }catch(e){}
+}
+
+/* ============ ユーティリティ ============ */
+const $ = id => document.getElementById(id);
+function shuffle(a){ const x = a.slice(); for(let i=x.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+const SPEAK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+function lvColor(lv){ return lv===600 ? "var(--lv600)" : lv===730 ? "var(--lv730)" : "var(--lv860)"; }
+
+/* ============ 画面遷移 ============ */
+let curTab = "home";
+document.querySelectorAll("nav.tabbar button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    curTab = b.dataset.tab;
+    document.querySelectorAll("nav.tabbar button").forEach(x=>x.classList.toggle("on", x===b));
+    ["home","list","progress"].forEach(t=> $("view-"+t).classList.toggle("on", t===curTab));
+    if(curTab==="home") renderHome();
+    if(curTab==="list") renderList();
+    if(curTab==="progress") renderProgress();
+    window.scrollTo(0,0);
+  });
+});
+function closeOverlays(){ $("ov-flash").classList.remove("open"); $("ov-quiz").classList.remove("open"); if("speechSynthesis" in window) speechSynthesis.cancel(); }
+document.querySelectorAll("[data-close]").forEach(b=> b.addEventListener("click", ()=>{ closeOverlays(); renderHome(); }));
+
+/* ============ ホーム ============ */
+let selLevel = "all";
+$("lv-seg").querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    selLevel = b.dataset.lv;
+    $("lv-seg").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
+  });
+});
+function scopeIdx(){ return selLevel==="all" ? WORDS.map((_,i)=>i) : LV_IDX[Number(selLevel)].slice(); }
+function renderHome(){
+  const d = new Date();
+  const wd = ["日","月","火","水","木","金","土"][d.getDay()];
+  $("today-line").textContent = (d.getMonth()+1)+"月"+d.getDate()+"日（"+wd+"）の学習";
+  let due = 0, learned = 0, mastered = 0;
+  WORDS.forEach((_,i)=>{ if(isDue(i)) due++; const s = statusOf(i); if(s>0) learned++; if(s===2) mastered++; });
+  $("due-count").textContent = due;
+  const rb = $("btn-review");
+  rb.disabled = due === 0;
+  rb.textContent = due === 0 ? "今日の復習はありません" : "復習をはじめる（フラッシュカード）";
+  $("st-learned").textContent = learned;
+  $("st-mastered").textContent = mastered;
+  let tq = 0, tc = 0;
+  store.hist.forEach(h=>{ tq += h.n; tc += h.c; });
+  $("st-acc").textContent = tq ? Math.round(tc/tq*100)+"%" : "–";
+}
+$("btn-review").addEventListener("click", ()=>{
+  const dueIdx = [];
+  WORDS.forEach((_,i)=>{ if(isDue(i)) dueIdx.push(i); });
+  if(dueIdx.length) startFlash(shuffle(dueIdx), "今日の復習");
+});
+$("btn-flash").addEventListener("click", ()=>{
+  const pool = scopeIdx();
+  const unseen = pool.filter(i=>!recOf(i)), seen = pool.filter(i=>recOf(i));
+  startFlash(shuffle(unseen).concat(shuffle(seen)), "フラッシュカード");
+});
+$("btn-quiz").addEventListener("click", ()=> startQuiz());
+
+/* ============ フラッシュカード ============ */
+let fQueue = [], fPos = 0, fFlipped = false, fDone = 0;
+function startFlash(queue, title){
+  fQueue = queue; fPos = 0; fDone = 0;
+  $("flash-title").textContent = title;
+  $("ov-flash").classList.add("open");
+  showFlashCard();
+}
+function showFlashCard(){
+  const body = $("flash-body"), foot = $("flash-foot");
+  if(fPos >= fQueue.length){
+    body.innerHTML = '<div class="done-banner"><div class="big">おつかれさまでした</div><p style="color:var(--ink2)">'
+      + fQueue.length + '語を確認しました。結果はSRSに反映済みです。</p></div>';
+    foot.innerHTML = '<button class="btn-primary" id="f-finish">ホームに戻る</button>';
+    $("f-finish").addEventListener("click", ()=>{ closeOverlays(); renderHome(); });
+    $("flash-cnt").textContent = "";
+    $("flash-prog").style.width = "100%";
+    return;
+  }
+  fFlipped = false;
+  const i = fQueue[fPos], w = WORDS[i];
+  $("flash-cnt").textContent = (fPos+1) + " / " + fQueue.length;
+  $("flash-prog").style.width = Math.round(fPos/fQueue.length*100) + "%";
+  body.innerHTML =
+    '<div class="fcard" id="fcard" role="button" aria-label="カードをめくる">'
+    + '<div><span class="lvchip" style="background:'+lvColor(w.lv)+'">TOEIC '+w.lv+'</span></div>'
+    + '<div class="word">'+esc(w.en)+'</div>'
+    + '<div><span class="pos">'+esc(w.pos)+'</span></div>'
+    + '<div class="row-center" style="margin-top:20px;"><button class="speak" id="f-speak" aria-label="発音を聞く">'+SPEAK_SVG+'</button></div>'
+    + '<div class="hint">カードをタップすると意味と例文を表示</div>'
+    + '<div id="f-back" style="display:none;">'
+    +   '<div class="mean">'+esc(w.ja)+'</div>'
+    +   '<div class="ex"><div class="en">'+esc(w.ex)+'</div><div class="ja">'+esc(w.exja)+'</div>'
+    +   '<div class="row-center" style="margin-top:10px; justify-content:flex-start;"><button class="speak sm" id="f-speak-ex" aria-label="例文の発音を聞く">'+SPEAK_SVG+'</button><span style="font-size:.78rem; color:var(--ink2);">例文を聞く</span></div></div>'
+    + '</div></div>';
+  foot.innerHTML = '<button class="btn-ghost" style="flex:1;" id="f-skip">スキップ</button>';
+  $("f-speak").addEventListener("click", e=>{ e.stopPropagation(); speak(w.en); });
+  $("fcard").addEventListener("click", ()=>{
+    if(fFlipped) return;
+    fFlipped = true;
+    $("f-back").style.display = "block";
+    $("fcard").querySelector(".hint").style.display = "none";
+    const se = $("f-speak-ex");
+    if(se) se.addEventListener("click", e=>{ e.stopPropagation(); speak(w.ex); });
+    foot.innerHTML = '<button class="btn-bad" id="f-ng">覚えてない</button><button class="btn-good" id="f-ok">覚えた</button>';
+    $("f-ng").addEventListener("click", ()=>{ applyResult(i, false); fPos++; showFlashCard(); });
+    $("f-ok").addEventListener("click", ()=>{ applyResult(i, true); fPos++; showFlashCard(); });
+  });
+  $("f-skip").addEventListener("click", ()=>{ fPos++; showFlashCard(); });
+}
+
+/* ============ クイズ ============ */
+const QUIZ_N = 10;
+let qList = [], qPos = 0, qCorrect = 0, qMissed = [], qAnswered = false;
+function pickQuiz(){
+  const pool = scopeIdx();
+  const due = pool.filter(i=>isDue(i));
+  const weak = pool.filter(i=>{ const r = recOf(i); return r && r.w > 0 && !isDue(i); })
+                   .sort((a,b)=> recOf(b).w - recOf(a).w);
+  const rest = pool.filter(i=>{ const r = recOf(i); return !isDue(i) && !(r && r.w > 0); });
+  const picked = [];
+  const take = arr => { for(const i of arr){ if(picked.length >= QUIZ_N) break; if(picked.indexOf(i) < 0) picked.push(i); } };
+  take(shuffle(due)); take(weak); take(shuffle(rest));
+  return picked;
+}
+function startQuiz(){
+  qList = pickQuiz(); qPos = 0; qCorrect = 0; qMissed = [];
+  $("ov-quiz").classList.add("open");
+  showQuizQ();
+}
+function showQuizQ(){
+  const body = $("quiz-body"), foot = $("quiz-foot");
+  if(qPos >= qList.length){
+    const acc = Math.round(qCorrect / qList.length * 100);
+    store.hist.unshift({ d: todayStr(0), n: qList.length, c: qCorrect });
+    if(store.hist.length > 50) store.hist.length = 50;
+    saveStore();
+    let missHtml = "";
+    if(qMissed.length){
+      missHtml = '<div style="font-weight:800; margin-top:14px;">間違えた単語</div><div class="miss-list">'
+        + qMissed.map(i=>'<div class="m"><b>'+esc(WORDS[i].en)+'</b><span>'+esc(WORDS[i].ja)+'</span></div>').join("") + '</div>';
+    }
+    body.innerHTML = '<div class="result-score"><div style="color:var(--ink2); font-size:.9rem;">結果</div>'
+      + '<div class="n">'+qCorrect+' <span style="font-size:1.4rem; color:var(--ink2);">/ '+qList.length+'</span></div>'
+      + '<div style="font-weight:800;">正答率 '+acc+'%</div></div>' + missHtml;
+    foot.innerHTML = '<button class="btn-ghost" id="q-home" style="flex:1;">ホームに戻る</button><button class="btn-primary" id="q-again" style="flex:1; min-height:48px;">もう一度</button>';
+    $("q-home").addEventListener("click", ()=>{ closeOverlays(); renderHome(); });
+    $("q-again").addEventListener("click", ()=> startQuiz());
+    $("quiz-cnt").textContent = "";
+    $("quiz-prog").style.width = "100%";
+    return;
+  }
+  qAnswered = false;
+  const i = qList[qPos], w = WORDS[i];
+  $("quiz-cnt").textContent = (qPos+1) + " / " + qList.length;
+  $("quiz-prog").style.width = Math.round(qPos/qList.length*100) + "%";
+  /* 選択肢: 同レベルの他語から3つ */
+  const others = shuffle(LV_IDX[w.lv].filter(x=>x!==i)).slice(0,3);
+  const opts = shuffle([i].concat(others));
+  body.innerHTML =
+    '<div class="q-word"><span class="lvchip stchip" style="background:'+lvColor(w.lv)+'; color:#fff;">TOEIC '+w.lv+'</span>'
+    + '<div class="w">'+esc(w.en)+'</div>'
+    + '<div><span class="pos" style="display:inline-block; font-size:.8rem; font-weight:700; color:var(--accent); background:var(--surface2); padding:3px 12px; border-radius:99px;">'+esc(w.pos)+'</span></div>'
+    + '<div class="row-center" style="margin-top:12px;"><button class="speak" id="q-speak" aria-label="発音を聞く">'+SPEAK_SVG+'</button></div>'
+    + '<div style="color:var(--ink2); font-size:.88rem; margin-top:10px;">意味として正しいものを選んでください</div></div>'
+    + '<div class="q-opts">' + opts.map(oi=>'<button class="q-opt" data-i="'+oi+'">'+esc(WORDS[oi].ja)+'</button>').join("") + '</div>'
+    + '<div class="q-fb" id="q-fb"></div>';
+  foot.innerHTML = "";
+  $("q-speak").addEventListener("click", ()=> speak(w.en));
+  body.querySelectorAll(".q-opt").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      if(qAnswered) return;
+      qAnswered = true;
+      const chosen = Number(btn.dataset.i);
+      const ok = chosen === i;
+      applyResult(i, ok);
+      playSound(ok);
+      if(ok) qCorrect++; else qMissed.push(i);
+      body.querySelectorAll(".q-opt").forEach(b=>{
+        b.disabled = true;
+        if(Number(b.dataset.i) === i) b.classList.add("correct");
+        else if(b === btn) b.classList.add("wrong");
+      });
+      const fb = $("q-fb");
+      fb.className = "q-fb show " + (ok ? "ok" : "ng");
+      fb.innerHTML = '<b>'+(ok ? "正解！" : "不正解… 正解は「"+esc(w.ja)+"」")+'</b>'
+        + '<div class="en">'+esc(w.ex)+'</div><div class="ja">'+esc(w.exja)+'</div>';
+      foot.innerHTML = '<button class="btn-primary" id="q-next">'+(qPos+1 >= qList.length ? "結果を見る" : "次の問題へ")+'</button>';
+      $("q-next").addEventListener("click", ()=>{ qPos++; showQuizQ(); });
+    });
+  });
+}
+
+/* ============ 単語リスト ============ */
+let listFilter = "all", listQuery = "";
+$("search").addEventListener("input", e=>{ listQuery = e.target.value.trim().toLowerCase(); renderList(); });
+$("list-chips").querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    listFilter = b.dataset.f;
+    $("list-chips").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
+    renderList();
+  });
+});
+function matchFilter(i){
+  const w = WORDS[i];
+  if(listFilter === "all") return true;
+  if(listFilter === "600" || listFilter === "730" || listFilter === "860") return w.lv === Number(listFilter);
+  if(listFilter === "s0") return statusOf(i) === 0;
+  if(listFilter === "s1") return statusOf(i) === 1;
+  if(listFilter === "s2") return statusOf(i) === 2;
+  if(listFilter === "due") return isDue(i);
+  return true;
+}
+function renderList(){
+  const box = $("word-list");
+  const idxs = [];
+  WORDS.forEach((w,i)=>{
+    if(!matchFilter(i)) return;
+    if(listQuery && w.en.toLowerCase().indexOf(listQuery) < 0 && w.ja.indexOf(listQuery) < 0) return;
+    idxs.push(i);
+  });
+  $("list-count").textContent = idxs.length + "語を表示中（全"+TOTAL+"語）";
+  if(!idxs.length){ box.innerHTML = '<div class="empty">該当する単語がありません</div>'; return; }
+  const ST = ["未学習","学習中","定着"];
+  box.innerHTML = idxs.slice(0, 400).map(i=>{
+    const w = WORDS[i], s = statusOf(i), r = recOf(i);
+    return '<div class="wrow" data-i="'+i+'"><div class="top">'
+      + '<span class="w">'+esc(w.en)+'</span><span class="p">'+esc(w.pos)+'</span>'
+      + '<span class="stchip st'+s+'">'+ST[s]+'</span>'
+      + '<span class="mn">'+esc(w.ja)+'</span></div>'
+      + (isDue(i) ? '<div class="due-note">復習期限が来ています</div>' : (r ? '<div style="font-size:.72rem; color:var(--ink2);">次回復習：'+esc(r.d)+(r.w? ' ／ 間違い '+r.w+'回':'')+'</div>' : ''))
+      + '<div class="detail"><div>'+esc(w.ex)+'</div><div class="ja">'+esc(w.exja)+'</div>'
+      + '<div class="row-center" style="justify-content:flex-start; margin-top:8px; gap:8px;"><button class="speak sm" data-sp="'+i+'" aria-label="単語の発音">'+SPEAK_SVG+'</button><button class="speak sm" data-spe="'+i+'" aria-label="例文の発音">'+SPEAK_SVG+'</button><span style="font-size:.75rem; color:var(--ink2);">単語 / 例文</span></div></div></div>';
+  }).join("") + (idxs.length > 400 ? '<div class="empty">上位400語まで表示しています。検索で絞り込んでください。</div>' : "");
+  box.querySelectorAll(".wrow").forEach(row=>{
+    row.addEventListener("click", e=>{
+      if(e.target.closest("[data-sp],[data-spe]")) return;
+      row.classList.toggle("open");
+    });
+  });
+  box.querySelectorAll("[data-sp]").forEach(b=> b.addEventListener("click", ()=> speak(WORDS[Number(b.dataset.sp)].en)));
+  box.querySelectorAll("[data-spe]").forEach(b=> b.addEventListener("click", ()=> speak(WORDS[Number(b.dataset.spe)].ex)));
+}
+
+/* ============ 進捗 ============ */
+function renderProgress(){
+  const box = $("lv-bars");
+  box.innerHTML = [600,730,860].map(lv=>{
+    const idxs = LV_IDX[lv];
+    let s0=0, s1=0, s2=0;
+    idxs.forEach(i=>{ const s = statusOf(i); if(s===0) s0++; else if(s===1) s1++; else s2++; });
+    const n = idxs.length;
+    const p2 = Math.round(s2/n*100), p1 = Math.round(s1/n*100);
+    return '<div class="lvbar"><div class="head"><span style="color:'+lvColor(lv)+'">TOEIC '+lv+'</span><span>定着 '+s2+' / '+n+'語</span></div>'
+      + '<div class="bar"><i style="width:'+p2+'%; background:var(--good);"></i><i style="width:'+p1+'%; background:#f5c04e;"></i></div>'
+      + '<div class="legend">定着 '+s2+'語 ・ 学習中 '+s1+'語 ・ 未学習 '+s0+'語</div></div>';
+  }).join("");
+  let tq=0, tc=0;
+  store.hist.forEach(h=>{ tq += h.n; tc += h.c; });
+  $("pg-sessions").textContent = store.hist.length;
+  $("pg-qs").textContent = tq;
+  $("pg-acc").textContent = tq ? Math.round(tc/tq*100)+"%" : "–";
+  const hl = $("hist-list");
+  if(!store.hist.length){ hl.innerHTML = '<div class="empty">まだクイズの記録がありません</div>'; }
+  else{
+    hl.innerHTML = store.hist.slice(0,20).map(h=>{
+      const parts = h.d.split("-");
+      const label = parts.length===3 ? Number(parts[1])+"月"+Number(parts[2])+"日" : h.d;
+      return '<div class="hist-row"><span class="d">'+label+'</span><span>'+h.c+' / '+h.n+'問正解</span><b>'+Math.round(h.c/h.n*100)+'%</b></div>';
+    }).join("");
+  }
+}
+$("btn-reset").addEventListener("click", ()=> $("reset-confirm").classList.add("show"));
+$("btn-reset-no").addEventListener("click", ()=> $("reset-confirm").classList.remove("show"));
+$("btn-reset-yes").addEventListener("click", ()=>{
+  store = { p:{}, hist:[] };
+  saveStore();
+  $("reset-confirm").classList.remove("show");
+  renderProgress(); renderHome();
+});
+
+/* 初期表示 */
+renderHome();
+</script>
+</body>
+</html>
