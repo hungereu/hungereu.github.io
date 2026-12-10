@@ -1787,50 +1787,67 @@ const TTS_SOURCES = [
   t => "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-US&ttsspeed=0.9&q=" + encodeURIComponent(t),
   t => "https://dict.youdao.com/dictvoice?type=2&audio=" + encodeURIComponent(t)
 ];
-const ttsAudio = new Audio();
-ttsAudio.preload = "auto";
-ttsAudio.setAttribute("playsinline", "");
-let ttsSeq = 0, ttsTimer = null;
+/* 再生用の<audio>は1つだけを使い回す（iPhoneは同時に持てる音声プレーヤー数に上限があるため） */
+let ttsAudio = makeTtsAudio();
+let ttsNeedReset = false;
+function makeTtsAudio(){
+  const a = new Audio();
+  a.preload = "auto";
+  a.setAttribute("playsinline", "");
+  return a;
+}
+let ttsSeq = 0, ttsAttempt = null;
 
 /* 効果音（Web Audio）とTTSをiOSでもマナーモード中に鳴らす（Safari 16.4+） */
 try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+/* バックグラウンドから戻ったときは次の再生でプレーヤーを作り直す（iOSで固まることがあるため） */
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") ttsNeedReset = true; });
 
+function endAttempt(){
+  if(!ttsAttempt) return;
+  const t = ttsAttempt; ttsAttempt = null;
+  clearTimeout(t.timer);
+  t.el.removeEventListener("error", t.onErr);
+  t.el.removeEventListener("playing", t.onOk);
+}
 function stopSpeak(){
   ttsSeq++;
-  clearTimeout(ttsTimer);
+  endAttempt();
   try{ ttsAudio.pause(); }catch(e){}
   try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
 }
 function speak(text){
   if(!text) return;
   stopSpeak();
-  const seq = ttsSeq;
-  playTts(text, 0, seq);
+  if(ttsNeedReset){
+    try{ ttsAudio.removeAttribute("src"); ttsAudio.load(); }catch(e){}
+    ttsAudio = makeTtsAudio(); ttsNeedReset = false;
+  }
+  playTts(text, 0, ttsSeq);
 }
 function playTts(text, idx, seq){
   if(seq !== ttsSeq) return;
-  if(idx >= TTS_SOURCES.length){ speakSynth(text); return; }
-  let done = false;
-  const next = () => {
-    if(done || seq !== ttsSeq) return;
-    done = true; clearTimeout(ttsTimer); cleanup();
-    playTts(text, idx + 1, seq);
-  };
-  const ok = () => { if(!done){ done = true; clearTimeout(ttsTimer); cleanup(); } };
-  const cleanup = () => {
-    ttsAudio.removeEventListener("error", next);
-    ttsAudio.removeEventListener("playing", ok);
-  };
-  ttsAudio.addEventListener("error", next);
-  ttsAudio.addEventListener("playing", ok);
+  if(idx >= TTS_SOURCES.length){ ttsNeedReset = true; speakSynth(text); return; }
+  const el = ttsAudio;
+  const att = { el, timer:null, onErr:null, onOk:null };
+  att.onErr = () => { if(ttsAttempt !== att || seq !== ttsSeq) return; endAttempt(); playTts(text, idx + 1, seq); };
+  att.onOk = () => { if(ttsAttempt === att) endAttempt(); };
+  endAttempt();
+  ttsAttempt = att;
+  el.addEventListener("error", att.onErr);
+  el.addEventListener("playing", att.onOk);
   try{
-    ttsAudio.src = TTS_SOURCES[idx](text);
-    ttsAudio.playbackRate = 1;
-    const p = ttsAudio.play(); /* クリック処理の中で同期的に呼ぶ */
-    if(p && p.catch) p.catch(err => { if(!err || err.name !== "AbortError") next(); });
-  }catch(e){ next(); return; }
+    el.src = TTS_SOURCES[idx](text);
+    el.playbackRate = 1;
+    const p = el.play(); /* クリック処理の中で同期的に呼ぶ */
+    if(p && p.catch) p.catch(err => {
+      if(err && err.name === "AbortError") return;
+      if(err && err.name === "NotAllowedError") ttsNeedReset = true;
+      att.onErr();
+    });
+  }catch(e){ att.onErr(); return; }
   /* 通信が遅い・オフラインのときは次の方式へ */
-  ttsTimer = setTimeout(next, 4000);
+  att.timer = setTimeout(att.onErr, 4000);
 }
 
 /* ---- speechSynthesis（フォールバック） ---- */
@@ -1929,10 +1946,10 @@ function saveSettings(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(setti
 const prefetched = new Set();
 function prefetchTts(text){
   try{
-    if(!text || prefetched.has(text) || prefetched.size > 300) return;
+    if(!text || prefetched.has(text) || prefetched.size > 2000) return;
     prefetched.add(text);
-    const a = new Audio(); a.preload = "auto"; a.muted = true;
-    a.src = TTS_SOURCES[0](text); a.load();
+    /* 音声プレーヤーは作らず、同じサイトのmp3をブラウザのキャッシュに入れておくだけ */
+    if(window.fetch) fetch(TTS_SOURCES[0](text)).catch(()=>{ prefetched.delete(text); });
   }catch(e){}
 }
 
