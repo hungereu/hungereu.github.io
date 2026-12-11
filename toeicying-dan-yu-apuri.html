@@ -72,6 +72,14 @@
       .mode-btn .t{ font-size:1.05rem; font-weight:800; display:block; margin-bottom:4px; }
       .tip{ margin-top:12px; padding:10px 12px; border-radius:12px; background:#fff6dc; color:#5a4300; font-size:.86rem; line-height:1.55; text-align:left; }
       @media (prefers-color-scheme: dark){ .tip{ background:#3a3220; color:#f3dfa6; } }
+      .play-card{ text-align:center; padding-top:10px; }
+      .play-card .w{ font-size:2.4rem; font-weight:800; margin:8px 0 4px; }
+      .play-card .ja{ font-size:1.3rem; font-weight:700; margin:8px 0 18px; }
+      .play-card .ex{ background:var(--surface2); border-radius:14px; padding:14px; text-align:left; transition:opacity .3s; }
+      .play-card .ex.dim{ opacity:.45; }
+      .play-card .ex .en{ font-weight:600; line-height:1.5; }
+      .play-card .ex .jp{ color:var(--ink2); font-size:.85rem; margin-top:6px; }
+      .play-note{ font-size:.78rem; color:var(--ink2); text-align:center; margin-top:14px; }
       .goal-top{ display:flex; justify-content:space-between; align-items:center; }
       .goal-top .lbl{ font-weight:800; font-size:.85rem; color:var(--ink2); }
       .streak{ font-weight:800; font-size:.85rem; color:#e8792b; }
@@ -252,6 +260,10 @@
             <span class="t">弱点集中</span>
             <span class="d" id="weak-d">間違えた回数が多い単語だけを出題</span>
           </button>
+          <button class="mode-btn wide" id="btn-play">
+            <span class="t">🎧 聞き流し</span>
+            <span class="d">単語→例文を自動で読み上げ続ける。通勤中や家事をしながら耳で復習</span>
+          </button>
         </div>
         <label class="toggle-row"><span>カード・問題を表示したら自動で発音する</span><input type="checkbox" id="opt-autospeak" /></label>
         <label class="toggle-row" style="margin-top:8px;"><span id="skip-easy-l">簡単な単語を出さない</span><input type="checkbox" id="opt-skipeasy" /></label>
@@ -344,6 +356,22 @@
       <div class="prog"><i id="flash-prog" style="width:0%"></i></div>
       <div class="ov-body" id="flash-body"></div>
       <div class="ov-foot" id="flash-foot"></div>
+    </div>
+
+    <!-- LISTEN-THROUGH OVERLAY -->
+    <div class="overlay" id="ov-play">
+      <div class="ov-head">
+        <button class="x" data-close aria-label="閉じる">✕</button>
+        <span class="ttl">🎧 聞き流し</span>
+        <span class="cnt" id="play-cnt"></span>
+      </div>
+      <div class="prog"><i id="play-prog" style="width:0%"></i></div>
+      <div class="ov-body" id="play-body"></div>
+      <div class="ov-foot" id="play-foot">
+        <button class="btn-ghost" id="play-prev" style="flex:1; min-height:56px; font-size:1.2rem;" aria-label="前へ">⏮</button>
+        <button class="btn-primary" id="play-toggle" style="flex:2;" aria-label="一時停止">⏸ 一時停止</button>
+        <button class="btn-ghost" id="play-next" style="flex:1; min-height:56px; font-size:1.2rem;" aria-label="次へ">⏭</button>
+      </div>
     </div>
 
     <!-- QUIZ OVERLAY -->
@@ -1760,6 +1788,12 @@ function isDue(i){
 function applyResult(i, correct){
   let r = recOf(i);
   if(!r){ r = { s:0, d:todayStr(0), w:0 }; }
+  if(correct && recOf(i) && r.d > todayStr(0)){
+    /* 復習期限より前の正解は数えない（同じ日に何度正解しても「定着」に近づかない）。
+       日をあけて思い出せたときだけ段階を上げる */
+    logActivity();
+    return;
+  }
   if(correct){
     const days = INTERVALS[Math.min(r.s, INTERVALS.length-1)];
     r.d = todayStr(days);
@@ -2058,7 +2092,7 @@ document.querySelectorAll("nav.tabbar button").forEach(b=>{
     window.scrollTo(0,0);
   });
 });
-function closeOverlays(){ $("ov-flash").classList.remove("open"); $("ov-quiz").classList.remove("open"); stopSpeak(); }
+function closeOverlays(){ $("ov-flash").classList.remove("open"); $("ov-quiz").classList.remove("open"); $("ov-play").classList.remove("open"); stopPlayMode(); stopSpeak(); }
 document.querySelectorAll("[data-close]").forEach(b=> b.addEventListener("click", ()=>{ closeOverlays(); renderHome(); }));
 
 /* ============ ホーム ============ */
@@ -2493,6 +2527,99 @@ $("bk-import-text").addEventListener("click", ()=>{
   const ta = $("bk-text"); ta.value = ""; ta.classList.add("show"); $("bk-text-go").style.display = "block"; ta.focus();
 });
 $("bk-text-go").addEventListener("click", ()=> importFromText($("bk-text").value));
+
+/* ============ 聞き流し ============ */
+/* 読み終わったら次へ進むための「読み上げ＋完了通知」 */
+function speakThen(text, cb){
+  speak(text);
+  const seq = ttsSeq, el = ttsAudio;
+  let fired = false, t = null;
+  const fin = () => {
+    if(fired) return; fired = true;
+    el.removeEventListener("ended", fin); clearTimeout(t);
+    if(seq === ttsSeq) cb();
+  };
+  el.addEventListener("ended", fin);
+  /* 音声が取れなかったときも止まらないように、長さの目安で次へ */
+  t = setTimeout(fin, 3000 + text.length * 110);
+}
+let pList = [], pPos = 0, pPlaying = false, pTimer = null, pWake = null;
+function playPool(){
+  if(selLevel === "auto"){
+    const act = activeIdx();
+    const due = shuffle(act.filter(i=>isDue(i)));
+    const learning = shuffle(act.filter(i=>{ const r = recOf(i); return r && r.s < 4 && !isDue(i); }));
+    const out = [];
+    [due, learning.slice(0,20), autoNewWords(20)].forEach(a=> a.forEach(i=>{ if(out.length < 40 && out.indexOf(i) < 0) out.push(i); }));
+    return out;
+  }
+  return shuffle(scopeIdx()).slice(0, 40);
+}
+async function keepAwake(on){
+  try{
+    if(on && "wakeLock" in navigator && !pWake){ pWake = await navigator.wakeLock.request("screen"); pWake.addEventListener("release", ()=>{ pWake = null; }); }
+    if(!on && pWake){ await pWake.release(); pWake = null; }
+  }catch(e){}
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible" && pPlaying) keepAwake(true); });
+function renderPlayCard(){
+  const i = pList[pPos], w = WORDS[i];
+  $("play-cnt").textContent = (pPos+1) + " / " + pList.length;
+  $("play-prog").style.width = Math.round(pPos / pList.length * 100) + "%";
+  $("play-body").innerHTML = '<div class="play-card">'
+    + '<span class="stchip" style="background:'+lvColor(w.lv)+'; color:#fff;">TOEIC '+w.lv+'</span>'
+    + '<div class="w">'+esc(w.en)+'</div>'
+    + '<div><span class="pos" style="display:inline-block; font-size:.8rem; font-weight:700; color:var(--accent); background:var(--surface2); padding:3px 12px; border-radius:99px;">'+esc(w.pos)+'</span></div>'
+    + '<div class="ja">'+esc(w.ja)+'</div>'
+    + '<div class="ex dim" id="play-ex"><div class="en">'+esc(w.ex)+'</div><div class="jp">'+esc(w.exja)+'</div></div>'
+    + tipHtml(w)
+    + '<div class="play-note">画面をつけたままにしておくと最後まで読み上げます</div></div>';
+}
+function playStep(){
+  clearTimeout(pTimer);
+  if(!pPlaying) return;
+  if(pPos >= pList.length){
+    pPlaying = false; keepAwake(false);
+    $("play-prog").style.width = "100%";
+    $("play-body").innerHTML = '<div class="play-card"><div class="w" style="font-size:1.8rem;">おつかれさま！</div><div class="ja">'+pList.length+'語を聞き終わりました</div>'
+      + '<button class="btn-primary" id="play-again" style="margin-top:10px;">もう一度（別の単語で）</button></div>';
+    $("play-toggle").textContent = "▶ 再生"; 
+    $("play-again").addEventListener("click", startPlayMode);
+    return;
+  }
+  const w = WORDS[pList[pPos]];
+  renderPlayCard();
+  /* 単語 → 少し間 → 例文 → 少し間 → 次の単語 */
+  speakThen(w.en, ()=>{
+    pTimer = setTimeout(()=>{
+      if(!pPlaying) return;
+      const ex = $("play-ex"); if(ex) ex.classList.remove("dim");
+      speakThen(w.ex, ()=>{
+        pTimer = setTimeout(()=>{ if(!pPlaying) return; pPos++; playStep(); }, 1400);
+      });
+    }, 700);
+  });
+}
+function startPlayMode(){
+  pList = playPool();
+  if(!pList.length){ alert("対象の単語がありません"); return; }
+  pPos = 0; pPlaying = true;
+  $("play-toggle").textContent = "⏸ 一時停止";
+  $("ov-play").classList.add("open");
+  keepAwake(true);
+  playStep();   /* タップの処理の中で最初の読み上げを始める（iPhone対策） */
+}
+function stopPlayMode(){ pPlaying = false; clearTimeout(pTimer); keepAwake(false); }
+$("btn-play").addEventListener("click", startPlayMode);
+$("play-toggle").addEventListener("click", ()=>{
+  if(pPlaying){ pPlaying = false; clearTimeout(pTimer); stopSpeak(); keepAwake(false); $("play-toggle").textContent = "▶ 再生"; }
+  else{
+    if(pPos >= pList.length){ startPlayMode(); return; }
+    pPlaying = true; keepAwake(true); $("play-toggle").textContent = "⏸ 一時停止"; playStep();
+  }
+});
+$("play-next").addEventListener("click", ()=>{ stopSpeak(); if(pPos < pList.length - 1){ pPos++; } else { pPos = pList.length; } if(pPlaying) playStep(); else if(pPos < pList.length) renderPlayCard(); });
+$("play-prev").addEventListener("click", ()=>{ stopSpeak(); if(pPos > 0) pPos--; if(pPlaying) playStep(); else renderPlayCard(); });
 
 /* 初期表示 */
 renderHome();
