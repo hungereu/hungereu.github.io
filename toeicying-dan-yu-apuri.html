@@ -1816,6 +1816,7 @@ function applyResult(i, correct){
    <audio> はiPhoneのマナーモード（消音スイッチ）中でも鳴る。 */
 /* 音声ファイルの名前＝テキストのFNV-1aハッシュ（audio/xxxxxxxx.mp3）。
    全単語・全例文の音声を同じサイトに置いてあるので、iPhoneでも確実・高速に再生できる */
+function isJa(t){ return /[\u3040-\u30ff\u4e00-\u9fff]/.test(t); }
 function ttsHash(t){
   let h = 0x811c9dc5;
   for(let k = 0; k < t.length; k++){ h ^= t.charCodeAt(k); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -1823,7 +1824,7 @@ function ttsHash(t){
 }
 const TTS_SOURCES = [
   t => "audio/" + ttsHash(t) + ".mp3",
-  t => "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-US&ttsspeed=0.9&q=" + encodeURIComponent(t),
+  t => "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + (isJa(t) ? "ja" : "en-US") + "&ttsspeed=0.9&q=" + encodeURIComponent(t),
   t => "https://dict.youdao.com/dictvoice?type=2&audio=" + encodeURIComponent(t)
 ];
 /* 再生用の<audio>は1つだけを使い回す（iPhoneは同時に持てる音声プレーヤー数に上限があるため） */
@@ -1911,9 +1912,9 @@ function speakSynth(text){
   try{
     if(!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US"; u.rate = 0.92;
+    u.lang = isJa(text) ? "ja-JP" : "en-US"; u.rate = 0.92;
     if(!synthVoice) synthVoice = pickVoice();
-    if(synthVoice) u.voice = synthVoice;
+    if(synthVoice && !isJa(text)) u.voice = synthVoice;
     if(speechSynthesis.paused) speechSynthesis.resume();
     speechSynthesis.speak(u);
   }catch(e){}
@@ -2589,16 +2590,22 @@ function playStep(){
   }
   const w = WORDS[pList[pPos]];
   renderPlayCard();
-  /* 単語 → 少し間 → 例文 → 少し間 → 次の単語 */
-  speakThen(w.en, ()=>{
-    pTimer = setTimeout(()=>{
-      if(!pPlaying) return;
-      const ex = $("play-ex"); if(ex) ex.classList.remove("dim");
-      speakThen(w.ex, ()=>{
-        pTimer = setTimeout(()=>{ if(!pPlaying) return; pPos++; playStep(); }, 1400);
-      });
-    }, 700);
-  });
+  /* 英単語 → 日本語訳 → 例文 → 例文の日本語訳 → 次の単語（間を少しずつあける） */
+  const steps = [
+    { t:w.en,   gap:500 },
+    { t:w.ja,   gap:800,  before:()=>{} },
+    { t:w.ex,   gap:500,  before:()=>{ const ex = $("play-ex"); if(ex) ex.classList.remove("dim"); } },
+    { t:w.exja, gap:1300 }
+  ];
+  let k = 0;
+  const run = () => {
+    if(!pPlaying) return;
+    if(k >= steps.length){ pPos++; playStep(); return; }
+    const st = steps[k++];
+    if(st.before) st.before();
+    speakThen(st.t, ()=>{ pTimer = setTimeout(run, st.gap); });
+  };
+  run();
 }
 function startPlayMode(){
   pList = playPool();
