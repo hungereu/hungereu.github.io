@@ -80,6 +80,45 @@
       .play-card .ex .en{ font-weight:600; line-height:1.5; }
       .play-card .ex .jp{ color:var(--ink2); font-size:.85rem; margin-top:6px; }
       .play-note{ font-size:.78rem; color:var(--ink2); text-align:center; margin-top:14px; }
+      .hero{ background:linear-gradient(140deg,#2f4bd7 0%,#5b3df0 60%,#8a3df0 100%); color:#fff; border:none; padding:18px; }
+      .hero-top{ display:flex; justify-content:space-between; align-items:center; }
+      .hero-top .lbl{ font-weight:800; font-size:.9rem; opacity:.9; }
+      .hero .streak{ background:rgba(255,255,255,.18); color:#fff; padding:3px 10px; border-radius:99px; font-size:.8rem; }
+      .hero-row{ display:flex; gap:16px; align-items:center; margin:14px 0 16px; }
+      .ring{ position:relative; width:92px; height:92px; flex:none; }
+      .ring svg{ width:100%; height:100%; transform:rotate(-90deg); }
+      .ring circle{ fill:none; stroke-width:3.4; }
+      .ring-bg{ stroke:rgba(255,255,255,.22); }
+      .ring-fg{ stroke:#7cf0b8; stroke-linecap:round; transition:stroke-dasharray .6s ease; }
+      .ring-txt{ position:absolute; inset:0; display:flex; align-items:baseline; justify-content:center; padding-top:30px; font-weight:700; }
+      .ring-txt b{ font-size:1.7rem; line-height:1; }
+      .ring-txt span{ font-size:.8rem; opacity:.85; }
+      .hero-info{ flex:1; min-width:0; }
+      .hero-due{ font-weight:700; font-size:.95rem; }
+      .hero-due b{ font-size:1.6rem; }
+      .hero .adapt{ color:rgba(255,255,255,.85); font-size:.78rem; margin-top:4px; line-height:1.45; }
+      .goal-pick{ display:inline-flex; align-items:center; gap:6px; margin-top:8px; font-size:.78rem; opacity:.9; }
+      .goal-pick select{ font-size:.78rem; border:none; border-radius:8px; background:rgba(255,255,255,.2); color:#fff; padding:3px 6px; }
+      .goal-pick select option{ color:#222; }
+      .btn-hero{ width:100%; min-height:54px; border-radius:14px; background:#fff; color:#2f4bd7; font-weight:800; font-size:1.05rem; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+      .btn-hero:active{ transform:scale(.98); }
+      .mode-grid{ grid-template-columns:repeat(3,1fr) !important; gap:10px !important; }
+      .mode-btn{ text-align:center !important; min-height:96px !important; padding:12px 6px !important; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; transition:transform .1s; }
+      .mode-btn:active{ transform:scale(.96); }
+      .mode-btn .ic{ font-size:1.6rem; line-height:1.2; }
+      .mode-btn .t{ font-size:.92rem !important; margin:2px 0 0 !important; white-space:nowrap; }
+      .mode-btn .d{ font-size:.7rem !important; color:var(--ink2); line-height:1.3; }
+      .mode-btn.wide{ grid-column:1 / -1; min-height:72px !important; flex-direction:row; gap:12px; text-align:left !important; padding:12px 16px !important; justify-content:flex-start; }
+      .mode-btn.wide .ic{ font-size:1.9rem; }
+      .mode-btn.wide .t{ font-size:1rem !important; }
+      .mode-btn:disabled{ opacity:.45; }
+      .seg button{ white-space:nowrap; font-size:.88rem !important; padding:0 4px; }
+      .q-opt.correct{ animation:pop .35s ease; }
+      .q-opt.wrong{ animation:shake .35s ease; }
+      @keyframes pop{ 0%{transform:scale(1)} 50%{transform:scale(1.04)} 100%{transform:scale(1)} }
+      @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+      .combo{ position:fixed; left:50%; bottom:110px; transform:translate(-50%,10px); background:#ff8a3d; color:#fff; font-weight:800; padding:8px 18px; border-radius:99px; box-shadow:0 6px 18px rgba(0,0,0,.2); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:999; }
+      .combo.show{ opacity:1; transform:translate(-50%,0); }
       .goal-top{ display:flex; justify-content:space-between; align-items:center; }
       .goal-top .lbl{ font-weight:800; font-size:.85rem; color:var(--ink2); }
       .streak{ font-weight:800; font-size:.85rem; color:#e8792b; }
@@ -209,23 +248,26 @@
         <h1>TOEIC英単語</h1>
         <p class="sub" id="today-line"></p>
 
-        <div class="card goal-card">
-          <div class="goal-top"><span class="lbl">今日の目標</span><span id="streak" class="streak"></span></div>
-          <div class="goal-num"><b id="goal-done">0</b> / <span id="goal-n">30</span> 問
-            <select id="goal-sel" aria-label="1日の目標"><option value="20">20問</option><option value="30">30問</option><option value="50">50問</option><option value="80">80問</option></select></div>
-          <div class="bar"><i id="goal-bar" style="width:0%; background:var(--good);"></i></div>
-          <div class="adapt" id="adapt-line"></div>
-        </div>
-
-        <div class="card review-card" style="margin-top:14px;">
-          <div class="lbl">今日の復習</div>
-          <div style="display:flex; align-items:flex-end; gap:8px; margin:6px 0 12px;">
-            <span class="big" id="due-count">0</span><span style="padding-bottom:6px; font-weight:700;">語が復習期限です</span>
+        <div class="card hero">
+          <div class="hero-top">
+            <span class="lbl">今日の学習</span>
+            <span id="streak" class="streak"></span>
           </div>
-          <button class="btn-primary" id="btn-review" style="min-height:52px;">復習をはじめる</button>
+          <div class="hero-row">
+            <div class="ring" id="goal-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="ring-bg"/><circle cx="18" cy="18" r="15.9" class="ring-fg" id="goal-ring-fg" stroke-dasharray="0 100"/></svg>
+              <div class="ring-txt"><b id="goal-done">0</b><span>/<span id="goal-n">30</span></span></div></div>
+            <div class="hero-info">
+              <div class="hero-due"><b id="due-count">0</b> 語が復習待ち</div>
+              <div class="adapt" id="adapt-line"></div>
+              <label class="goal-pick">目標
+                <select id="goal-sel" aria-label="1日の目標"><option value="20">20問</option><option value="30">30問</option><option value="50">50問</option><option value="80">80問</option></select></label>
+            </div>
+          </div>
+          <div class="bar" style="display:none"><i id="goal-bar"></i></div>
+          <button class="btn-hero" id="btn-review">▶ 今日の学習をはじめる</button>
         </div>
 
-        <h2>レベルを選ぶ <span class="tag">カード・クイズ共通</span></h2>
+        <h2>レベル</h2>
         <div class="seg" id="lv-seg">
           <button data-lv="auto" class="on">おまかせ</button>
           <button data-lv="all">すべて</button>
@@ -236,37 +278,14 @@
 
         <h2>学習モード</h2>
         <div class="mode-grid">
-          <button class="mode-btn" id="btn-flash">
-            <span class="t">フラッシュカード</span>
-            <span class="d">単語を見て意味を思い出す。タップで答え合わせ、自己判定で進める</span>
-          </button>
-          <button class="mode-btn" id="btn-quiz">
-            <span class="t">4択クイズ（10問）</span>
-            <span class="d">意味を4択で選ぶ。弱点と復習期限の単語を優先して出題</span>
-          </button>
-          <button class="mode-btn" id="btn-listen">
-            <span class="t">リスニング4択</span>
-            <span class="d">発音だけを聞いて意味を選ぶ。Part1〜4対策</span>
-          </button>
-          <button class="mode-btn" id="btn-blank">
-            <span class="t">例文穴埋め</span>
-            <span class="d">例文の空欄に入る語を選ぶ。Part5形式</span>
-          </button>
-          <button class="mode-btn" id="btn-ja2en">
-            <span class="t">和→英4択</span>
-            <span class="d">日本語の意味から英単語を選ぶ。思い出す力をつける</span>
-          </button>
-          <button class="mode-btn" id="btn-weak">
-            <span class="t">弱点集中</span>
-            <span class="d" id="weak-d">間違えた回数が多い単語だけを出題</span>
-          </button>
-          <button class="mode-btn wide" id="btn-play">
-            <span class="t">🎧 聞き流し</span>
-            <span class="d">単語→例文を自動で読み上げ続ける。通勤中や家事をしながら耳で復習</span>
-          </button>
+          <button class="mode-btn" id="btn-flash"><span class="ic">🃏</span><span class="t">カード</span><span class="d">意味を思い出す</span></button>
+          <button class="mode-btn" id="btn-quiz"><span class="ic">✅</span><span class="t">4択</span><span class="d">意味を選ぶ</span></button>
+          <button class="mode-btn" id="btn-listen"><span class="ic">👂</span><span class="t">リスニング</span><span class="d">音だけで選ぶ</span></button>
+          <button class="mode-btn" id="btn-blank"><span class="ic">✏️</span><span class="t">穴埋め</span><span class="d">Part5形式</span></button>
+          <button class="mode-btn" id="btn-ja2en"><span class="ic">🔁</span><span class="t">和→英</span><span class="d">英単語を選ぶ</span></button>
+          <button class="mode-btn" id="btn-weak"><span class="ic">🎯</span><span class="t">弱点集中</span><span class="d" id="weak-d">間違えた単語</span></button>
+          <button class="mode-btn wide" id="btn-play"><span class="ic">🎧</span><span class="t">聞き流し</span><span class="d">英語→日本語→例文を自動で読み上げ。通勤や家事中に</span></button>
         </div>
-        <label class="toggle-row"><span>カード・問題を表示したら自動で発音する</span><input type="checkbox" id="opt-autospeak" /></label>
-        <label class="toggle-row" style="margin-top:8px;"><span id="skip-easy-l">簡単な単語を出さない</span><input type="checkbox" id="opt-skipeasy" /></label>
 
         <h2>学習サマリー</h2>
         <div class="stats3">
@@ -314,6 +333,11 @@
           </div>
           <div style="font-weight:800; margin-top:18px;">履歴（新しい順）</div>
           <div id="hist-list"></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <div style="font-weight:800;">設定</div>
+          <label class="toggle-row"><span>カード・問題を表示したら自動で発音する</span><input type="checkbox" id="opt-autospeak" /></label>
+          <label class="toggle-row" style="margin-top:8px;"><span id="skip-easy-l">簡単な単語を出さない</span><input type="checkbox" id="opt-skipeasy" /></label>
         </div>
         <div class="card" style="margin-top:14px;">
           <div style="font-weight:800;">バックアップ・引き継ぎ</div>
@@ -2065,11 +2089,9 @@ function autoNewWords(n){
 function renderAdapt(){
   const A = adaptiveInfo();
   const pct = l => Math.round(A.st[l].rate*100);
-  let msg = "今のレベル：<b>TOEIC " + A.cur + "</b>（定着 " + pct(A.cur) + "%）";
-  const parts = [600,730,860].filter(l=> A.mix[l] > 0).map(l=> l + "が" + Math.round(A.mix[l]*100) + "%");
-  msg += "<br>おまかせの新出単語：" + parts.join("・");
-  if(A.racc !== null) msg += "（直近の正答率 " + Math.round(A.racc*100) + "%）";
-  if(A.cur < 860) msg += "<br>" + A.cur + "の定着が60%を超えると次のレベルが中心になります";
+  let msg = "レベル <b>TOEIC " + A.cur + "</b>・定着 " + pct(A.cur) + "%";
+  if(A.racc !== null) msg += "・正答率 " + Math.round(A.racc*100) + "%";
+  if(A.cur < 860) msg += "<br>定着60%で " + (A.cur === 600 ? 730 : 860) + " へ進みます";
   $("adapt-line").innerHTML = msg;
 }
 
@@ -2118,10 +2140,11 @@ function renderHome(){
   const done = settings.days[todayStr(0)] || 0, goal = Number(settings.goal) || 30;
   $("goal-done").textContent = done; $("goal-n").textContent = goal; $("goal-sel").value = String(goal);
   $("goal-bar").style.width = Math.min(100, Math.round(done/goal*100)) + "%";
+  $("goal-ring-fg").setAttribute("stroke-dasharray", Math.min(100, Math.round(done/goal*100)) + " 100");
   const sk = streakDays();
-  $("streak").textContent = sk ? "🔥 " + sk + "日連続" + (done ? "" : "（今日まだ）") : "";
+  $("streak").textContent = sk ? "🔥 " + sk + "日連続" + (done ? "" : "・今日まだ") : "今日からスタート";
   const nWeak = act.filter(i=>{ const r = recOf(i); return r && r.w > 0; }).length;
-  $("weak-d").textContent = nWeak ? "間違えたことのある " + nWeak + " 語から、回数が多い順に出題" : "まだ間違えた単語はありません";
+  $("weak-d").textContent = nWeak ? "苦手 " + nWeak + " 語" : "まだなし";
   $("btn-weak").disabled = nWeak === 0;
   renderAdapt();
   const nEasy = WORDS.filter(w=>EASY_WORDS.has(w.en)).length;
@@ -2129,8 +2152,8 @@ function renderHome(){
   $("opt-skipeasy").checked = !!settings.skipEasy;
   $("due-count").textContent = due;
   const rb = $("btn-review");
-  rb.disabled = due === 0;
-  rb.textContent = due === 0 ? "今日の復習はありません" : "復習をはじめる（フラッシュカード）";
+  rb.disabled = false;
+  rb.textContent = due === 0 ? "▶ 新しい単語をはじめる" : "▶ 今日の学習をはじめる（復習 " + Math.min(due, 30) + "語）";
   $("st-learned").textContent = learned;
   $("st-mastered").textContent = mastered;
   let tq = 0, tc = 0;
@@ -2138,9 +2161,9 @@ function renderHome(){
   $("st-acc").textContent = tq ? Math.round(tc/tq*100)+"%" : "–";
 }
 $("btn-review").addEventListener("click", ()=>{
-  const dueIdx = [];
-  WORDS.forEach((_,i)=>{ if(isDue(i)) dueIdx.push(i); });
-  if(dueIdx.length) startFlash(shuffle(dueIdx), "今日の復習");
+  const dueIdx = activeIdx().filter(i=>isDue(i));
+  if(dueIdx.length){ startFlash(shuffle(dueIdx).slice(0, 30), "今日の復習"); return; }
+  startFlash(autoNewWords(20), "新しい単語");
 });
 $("btn-flash").addEventListener("click", ()=>{
   if(selLevel === "auto"){
@@ -2219,7 +2242,14 @@ function showFlashCard(){
 
 /* ============ クイズ ============ */
 const QUIZ_N = 10;
-let qList = [], qPos = 0, qCorrect = 0, qMissed = [], qAnswered = false, qMode = "meaning";
+let qList = [], qPos = 0, qCorrect = 0, qMissed = [], qAnswered = false, qMode = "meaning", qCombo = 0;
+function showCombo(n){
+  let el = document.getElementById("combo");
+  if(!el){ el = document.createElement("div"); el.id = "combo"; el.className = "combo"; document.body.appendChild(el); }
+  el.textContent = n >= 10 ? "🏆 " + n + "連続正解！すごい！" : n >= 5 ? "🔥🔥 " + n + "連続正解！" : "🔥 " + n + "連続正解！";
+  el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(()=> el.classList.remove("show"), 1300);
+}
 /* 例文の中から見出し語（活用形を含む）を探す */
 function findInSentence(w){
   const ex = w.ex;
@@ -2274,7 +2304,7 @@ function startQuiz(mode){
   if(mode) qMode = mode;
   const TT = { meaning:"4択クイズ", listen:"リスニング4択", blank:"例文穴埋め", ja2en:"和→英4択", weak:"弱点集中" };
   $("quiz-title-mode") && ($("quiz-title-mode").textContent = TT[qMode] || "4択クイズ");
-  qList = pickQuiz(); qPos = 0; qCorrect = 0; qMissed = [];
+  qList = pickQuiz(); qPos = 0; qCorrect = 0; qMissed = []; qCombo = 0;
   $("ov-quiz").classList.add("open");
   showQuizQ();
 }
@@ -2359,6 +2389,9 @@ function showQuizQ(){
       });
       const fb = $("q-fb");
       fb.className = "q-fb show " + (ok ? "ok" : "ng");
+      qCombo = ok ? qCombo + 1 : 0;
+      if(qCombo >= 3) showCombo(qCombo);
+      setTimeout(()=>{ try{ fb.scrollIntoView({ behavior:"smooth", block:"end" }); }catch(e){} }, 60);
       fb.innerHTML = '<b>'+(ok ? "正解！" : "不正解… 正解は「"+esc((blank||ja2en) ? w.en : w.ja)+"」")+'</b>'
         + ((blank||ja2en) ? '<div style="margin-top:4px;">'+esc(w.en)+'：'+esc(w.ja)+'</div>' : '')
         + tipHtml(w)
